@@ -10,12 +10,15 @@ const LAV: [number, number, number] = [0.561, 0.612, 1]
 export const PAGES = [
   { id: "welcome", label: "Welcome", ground: YELLOW },
   { id: "guests", label: "Passes", ground: INK },
+  { id: "programme", label: "My programme", ground: PAPER },
   { id: "people", label: "People", ground: LAV },
   { id: "volunteers", label: "Volunteers", ground: COBALT },
   { id: "hostel", label: "Hostel", ground: PAPER },
   { id: "map", label: "Campus map", ground: YELLOW },
 ] as const
 export type PageId = (typeof PAGES)[number]["id"]
+/** People who run a programme have a page of their own where everyone else has the passes. */
+export const usePages = () => { const { lead } = useVault(); return PAGES.filter((p) => p.id !== (lead ? "guests" : "programme")) }
 const read = (): PageId => PAGES.find((p) => p.id === location.hash.replace(/^#\/?/, "").split("/")[0])?.id || "welcome"
 
 type Nav = { page: PageId; go: (p: PageId, at?: { x: number; y: number }) => void; checkIn: () => void }
@@ -93,7 +96,7 @@ export function Shell({ render }: { render: (p: PageId, ready: boolean) => React
   const [card, setCard] = useState(false)
   const [tone, setTone] = useState("yellow")
   const [hide, setHide] = useState(false)
-  const [ask, setAsk] = useState<{ code: string; k: number } | null>(first === null ? null : { code: first, k: 0 }), { status, me } = useVault()
+  const [ask, setAsk] = useState<{ code: string; k: number } | null>(first === null ? null : { code: first, k: 0 }), { status, me, lead } = useVault(), pages = usePages()
   const flood = useRef<HTMLCanvasElement>(null), floodGl = useRef<Gl | null>(null), busy = useRef(false)
   const finds = useFinds()
 
@@ -153,21 +156,21 @@ export function Shell({ render }: { render: (p: PageId, ready: boolean) => React
       <a className="skip" href="#main" onClick={(e) => { e.preventDefault(); document.getElementById("main")?.focus() }}>Skip to the page</a>
       <header className="bar" data-tone={menu ? "ink" : tone} data-hide={hide && !menu ? "" : undefined}>
         <Link to="welcome" className="brand"><Mark /><span>Code. Create. Connect.</span></Link>
-        <nav aria-label="Pages" className="pills">{PAGES.map((p) => <Link key={p.id} to={p.id} current={p.id === page} className="pill">{p.label}</Link>)}</nav>
+        <nav aria-label="Pages" className="pills">{pages.map((p) => <Link key={p.id} to={p.id} current={p.id === page} className="pill">{p.label}</Link>)}</nav>
         <div className="bar-end">
-          {status === "open" ? <Link to="guests" className="pill is-in">{me ? (me.kind === "crew" ? "My tag" : "My pass") : "Desk"}</Link> : status === "shut" && <CheckInButton className="pill is-in">Check in</CheckInButton>}
-          <button type="button" className="pill finds" onClick={() => setCard(true)} aria-label={`Hidden things found: ${finds.length} of ${FINDS.length}`}>
+          {status === "open" ? !lead && <Link to="guests" className="pill is-in">{me ? (me.kind === "crew" ? "My tag" : "My pass") : "Desk"}</Link> : status === "shut" && <CheckInButton className="pill is-in">Check in</CheckInButton>}
+          {!lead && <button type="button" className="pill finds" onClick={() => setCard(true)} aria-label={`Hidden things found: ${finds.length} of ${FINDS.length}`}>
             <svg viewBox="0 0 11 11" aria-hidden="true">{FINDS.map((f, i) => <rect key={f.id} x={(i % 3) * 4} y={Math.floor(i / 3) * 4} width="3" height="3" fill="currentColor" opacity={finds.includes(f.id) ? 1 : 0.28} />)}</svg>
             {finds.length} found
-          </button>
+          </button>}
           <button type="button" className="pill menu-btn" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? "Close" : "Menu"}</button>
         </div>
       </header>
-      {menu && <nav className="sheet" aria-label="All pages">{PAGES.map((p) => <Link key={p.id} to={p.id} current={p.id === page}>{p.label}</Link>)}</nav>}
+      {menu && <nav className="sheet" aria-label="All pages">{pages.map((p) => <Link key={p.id} to={p.id} current={p.id === page}>{p.label}</Link>)}</nav>}
       <main id="main" tabIndex={-1} key={page}>{render(page, ready)}</main>
       <canvas ref={flood} className="flood" aria-hidden="true" />
       <Loader done={() => setReady(true)} />
-      {ask && <CheckIn key={ask.k} code={ask.code} close={() => setAsk(null)} done={() => { setAsk(null); if (page !== "guests") go("guests"); else scrollTo(0, 0) }} />}
+      {ask && <CheckIn key={ask.k} code={ask.code} close={() => setAsk(null)} done={() => { const to = lead ? "programme" : "guests"; setAsk(null); if (page !== to) go(to); else scrollTo(0, 0) }} />}
       {card && <Card close={() => setCard(false)} />}
       <Toast open={() => setCard(true)} />
     </Ctx.Provider>

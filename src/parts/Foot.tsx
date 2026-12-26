@@ -3,10 +3,11 @@ import mark from "../assets/irc-mark.png"
 import { OFFICE } from "../data/programme"
 import { Drop, INK_FRAG, Trail, YELLOW, dry, drawInk, lay, makeGl, releaseGl, uploadTex } from "../lib/ink"
 import { clamp01, easeOut3, still } from "../lib/util"
-import { Link, PAGES } from "./Shell"
+import { Link, usePages } from "./Shell"
 
 /** Black footer. Yellow ink pours in, spreads across the sign-off, and follows the pointer. */
 export function Foot({ sign }: { sign: string }) {
+  const pages = usePages()
   const foot = useRef<HTMLElement>(null), cv = useRef<HTMLCanvasElement>(null), txt = useRef<HTMLHeadingElement>(null)
   useLayoutEffect(() => {
     const el = foot.current!, c = cv.current!, g = makeGl(c, INK_FRAG), quiet = still()
@@ -59,7 +60,7 @@ export function Foot({ sign }: { sign: string }) {
           <img src={mark} alt="International Relations Council" width={56} height={56} />
           <p>International Relations Office with the International Relations Council, Rajalakshmi Engineering College, Thandalam, Chennai 602105.</p>
         </div>
-        <nav aria-label="Footer">{PAGES.map((p) => <Link key={p.id} to={p.id}>{p.label}</Link>)}</nav>
+        <nav aria-label="Footer">{pages.map((p) => <Link key={p.id} to={p.id}>{p.label}</Link>)}</nav>
         <p><a href={"mailto:" + OFFICE}>Write to the office</a></p>
       </div>
     </footer>

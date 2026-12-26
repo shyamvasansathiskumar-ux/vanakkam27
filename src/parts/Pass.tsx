@@ -2,7 +2,7 @@ import { CSSProperties, ReactNode } from "react"
 import mark from "../assets/irc-mark.png"
 import { CLUBS, DEPT, UNIS, YEAR, uniOf } from "../data/places"
 import { TrackId, track } from "../data/programme"
-import type { Crew, Guest, Person } from "../lib/vault"
+import { Crew, Guest, Person, roomFor, useVault } from "../lib/vault"
 import { layoutLine } from "../lib/pixel"
 import { cx, rand } from "../lib/util"
 import { Mark, Pixels } from "./Shell"
@@ -131,10 +131,12 @@ function Team({ c }: { c: Crew }) {
   </>
 }
 
-export function Pass({ g }: { g: Person }) {
+/** `bare` leaves the room out: for the picture people save and send around. */
+export function Pass({ g, bare }: { g: Person; bare?: boolean }) {
+  const v = useVault(), room = bare ? null : roomFor(v, g.id)
   if (g.kind === "crew") return g.club === "irc" ? <div className="pass pass-irc"><Irc c={g} /></div> : <div className="pass pass-tm"><Team c={g} /></div>
   const F = FRONT[g.t]
-  return <div className={cx("pass", "pass-" + g.t)}><F g={g} /><p className="pass-tag"><span>Code. Create. Connect. ’27</span><span>{track(g.t).short}</span></p></div>
+  return <div className={cx("pass", "pass-" + g.t)}><F g={g} /><p className="pass-tag">{room ? <span className="key">{room.no}{room.floor && ", " + room.floor}</span> : <span>Code. Create. Connect. ’27</span>}<span>{track(g.t).short}</span></p></div>
 }
 /** A pass nobody has opened: only its workshop shows. */
 export const Shut = ({ t }: { t: TrackId }) => <div className="pass pass-shut" data-t={t}><Pixels art={t} /><b>{track(t).short}</b><p><span className="sw" aria-hidden="true"><i /></span>Opens with its own code</p></div>
