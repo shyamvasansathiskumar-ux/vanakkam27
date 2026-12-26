@@ -52,7 +52,7 @@ export function CheckIn({ code, close, done }: { code: string; close: () => void
         <form onSubmit={submit}>
           <label htmlFor="code">Your code</label>
           <input id="code" ref={field} value={v} onChange={(e) => { setV(e.target.value.toUpperCase()); if (st !== "busy") setSt("ask") }} placeholder="XXXXX-XXXXX" autoComplete="off" autoCapitalize="characters" autoCorrect="off" spellCheck={false} enterKeyHint="go" aria-invalid={st === "no"} aria-describedby="code-say" />
-          <p id="code-say" role="status">{st === "busy" ? "Looking for your name" : st === "no" ? "That code does not open anything. Check it against the message we sent you, or ask the office for a new one." : st === "old" ? "This browser cannot open the lock. Try the link in Chrome or Safari." : "It is in the message we sent you: ten letters and numbers. It opens one pass, yours, so keep it to yourself."}</p>
+          <p id="code-say" role="status">{st === "busy" ? "Looking for your name" : st === "no" ? "That code does not open anything. Check it against your card, or ask at the help desk." : st === "old" ? "This browser cannot open the lock. Try the link in Chrome or Safari." : "It is on the card from the help desk: ten letters and numbers. It opens one pass, yours, so keep it to yourself."}</p>
           <button type="submit" className="btn" disabled={st === "busy"}>{st === "busy" ? "One moment" : "Open my pass"}</button>
         </form>
       </div>

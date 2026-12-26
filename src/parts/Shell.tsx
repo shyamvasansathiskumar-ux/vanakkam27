@@ -6,9 +6,11 @@ import { useVault } from "../lib/vault"
 import { CheckIn } from "./CheckIn"
 import { clamp01, cx, easeInOut3, easeOut3, rand, still } from "../lib/util"
 
+const LAV: [number, number, number] = [0.561, 0.612, 1]
 export const PAGES = [
   { id: "welcome", label: "Welcome", ground: YELLOW },
   { id: "guests", label: "Passes", ground: INK },
+  { id: "people", label: "People", ground: LAV },
   { id: "volunteers", label: "Volunteers", ground: COBALT },
   { id: "hostel", label: "Hostel", ground: PAPER },
   { id: "map", label: "Campus map", ground: YELLOW },

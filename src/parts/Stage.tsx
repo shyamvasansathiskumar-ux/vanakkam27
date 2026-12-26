@@ -123,7 +123,7 @@ export function Stage({ ready }: { ready: boolean }) {
     if (ready) api.current.start()
     // on tall screens he stands between the headline and the copy, whatever their heights
     let fit = { s: 0.7, y: -0.13 }
-    const pose = () => (small ? fit : { s: 0.86, y: -0.27 })
+    const pose = () => (small ? fit : { s: 0.88, y: -0.29 })
     const unit = () => H / (2 * 5.6 * Math.tan((14 * Math.PI) / 180))
     const size = () => {
       const r = stage.getBoundingClientRect()
@@ -132,13 +132,13 @@ export function Stage({ ready }: { ready: boolean }) {
       hc.width = W * dpr; hc.height = H * dpr
       const id = Math.min(dpr, 1.5); ic.width = W * id; ic.height = H * id
       setHalves(); dirty = true
-      if (small) { const u0 = unit(), top = 74 + ((W - 2 * Math.max(20, W * 0.028)) / 62) * 10 + 4, end = H - copy.current!.offsetHeight - 4, s = Math.min((end - top) / u0 / 2.16, (W / H) * 1.5); fit = { s, y: (H / 2 - top) / u0 - 1.72 * s } }
+      if (small) { const u0 = unit(), top = 74 + ((W - 2 * Math.max(20, W * 0.028)) / 62) * 10 + 4, end = H - copy.current!.offsetHeight - 4, s = Math.min((end - top) / u0 / 2.44, W / u0 / 2.08); fit = { s, y: (H / 2 - top) / u0 - 1.80 * s } }
       const q = pose(), u = unit()
-      Object.assign(hb.style, { width: q.s * u * 1.05 + "px", height: q.s * u * 1.9 + "px", left: W / 2 + "px", top: H / 2 - (q.y + 0.42 * q.s) * u + "px" })
+      Object.assign(hb.style, { width: q.s * u * 1.5 + "px", height: q.s * u * 1.9 + "px", left: W / 2 + "px", top: H / 2 - (q.y + 0.42 * q.s) * u + "px" })
     }
     const drawHead = (show: number) => {
       hg.setTransform(dpr, 0, 0, dpr, 0, 0); hg.clearRect(0, 0, W, H)
-      const q = pose(), u = unit(), c0 = W / 2, m = Math.max(20, W * 0.028), gap = 0.56 * q.s * u
+      const q = pose(), u = unit(), c0 = W / 2, m = Math.max(20, W * 0.028), gap = 1.07 * q.s * u
       let cw: number, lefts: number[], top: number
       if (small) { cw = (W - 2 * m) / halves[0].cols; if (halves[0].cols < 50) cw = Math.min(cw, (W - 2 * m) / 50); lefts = [m]; top = 74 }
       else { cw = Math.min((c0 - gap - m) / Math.max(...halves.map((h) => h.cols)), H * 0.028); lefts = [c0 - gap - halves[0].cols * cw, c0 + gap]; top = H / 2 - (q.y + 0.2 * q.s) * u - cw * 5.4 }
@@ -165,7 +165,7 @@ export function Stage({ ready }: { ready: boolean }) {
     hb.addEventListener("pointerdown", down); addEventListener("pointerup", up); addEventListener("pointercancel", up)
     hb.addEventListener("keydown", kd); hb.addEventListener("keyup", up); hb.addEventListener("contextmenu", stop)
 
-    const look = { y: 0.42, p: 0 }, trail: Trail = [], e = new THREE.Euler(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4()
+    const look = { y: 0.3, p: 0 }, trail: Trail = [], e = new THREE.Euler(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4()
     const put = (o: THREE.Matrix4, x: number, y: number, z: number, s: number, rx: number, ry: number, piv: number) => { e.set(rx, ry, 0, "XYZ"); o.makeTranslation(x, y + piv * s, z).multiply(m1.makeRotationFromEuler(e)).multiply(m2.makeScale(s, s, s)).multiply(m3.makeTranslation(0, -piv, 0)) }
     const mix = (p: number, q: number, t: number) => p + (q - p) * t
     const pane = (el: HTMLElement, on: number) => { el.style.visibility = on > 0.01 ? "visible" : "hidden"; el.style.setProperty("--on", on.toFixed(3)) }
@@ -220,8 +220,8 @@ export function Stage({ ready }: { ready: boolean }) {
       // sculpture
       ptr.e *= Math.exp(-dt * 2.2)
       const nx = ptr.on ? (ptr.x / W) * 2 - 1 : 0, ny = ptr.on ? (ptr.y / H) * 2 - 1 : 0, q = pose(), A = W / H
-      look.y = damp(look.y, ptr.on ? nx * 0.85 : 0.42 + (quiet ? 0 : Math.sin(tn * 0.35) * 0.1), dt, 0.32); look.p = damp(look.p, ny * 0.2, dt, 0.32)
-      put(U.uA.value, mix(0, small ? 0 : -0.44 * A, left), mix(q.y, small ? 0.5 : -0.62, left), mix(0, small ? 0 : 1.55, left), mix(q.s, small ? Math.min(0.64, A * 1.15) : q.s, left), look.p * (1 - left * 0.5), mix(look.y, 0.5 + look.y * 0.35, left), 0.2)
+      look.y = damp(look.y, ptr.on ? nx * 0.8 : 0.3 + (quiet ? 0 : Math.sin(tn * 0.35) * 0.1), dt, 0.32); look.p = damp(look.p, ny * 0.2, dt, 0.32)
+      put(U.uA.value, mix(0, small ? 0 : -0.44 * A, left), mix(q.y, small ? 0.36 : -0.62, left), mix(0, small ? 0 : 1.55, left), mix(q.s, small ? Math.min(0.64, A * 1.15) : q.s, left), look.p * (1 - left * 0.5), mix(look.y, 0.5 + look.y * 0.35, left), 0.2)
       put(U.uB.value, small ? 0 : 0.46 * A, small ? 0.62 : -0.02, small ? -1.4 : 0, small ? Math.min(1.1, A * 1.62) : Math.min(1.3, A * 0.8), 0.86 + look.p * 0.4, -0.55 + settle * 0.35 + look.y * 0.25 + (quiet ? 0 : Math.sin(tn * 0.12) * 0.12), 0)
       U.uHem.value = small ? mix(-0.66, -1.12, left) : -1.12
       U.uT.value = quiet ? (burst > 0.5 ? 1 : 0) : burst
@@ -229,7 +229,7 @@ export function Stage({ ready }: { ready: boolean }) {
       if (born >= 0 && !quiet) U.uIntro.value = clamp01(t / 1.5)
       U.uPtr.value.set(ptr.on ? nx : 9, ptr.on ? -ny : 9)
       U.uRip.value = damp(U.uRip.value, quiet || !ptr.on ? 0 : Math.min(1, 0.35 + ptr.e), dt, 0.2)
-      if (R) { cam.position.set(0, 0, 5.6); cam.aspect = A; cam.updateProjectionMatrix(); U.uAspect.value = A; U.uUnit.value = 0.0037 * (H / (2 * Math.tan((14 * Math.PI) / 180))) * dpr * mix(q.s, small ? 0.62 : q.s, left); R.render(scene, cam) }
+      if (R) { cam.position.set(0, 0, 5.6); cam.aspect = A; cam.updateProjectionMatrix(); U.uAspect.value = A; U.uUnit.value = 0.0041 * (H / (2 * Math.tan((14 * Math.PI) / 180))) * dpr * mix(q.s, small ? 0.62 : q.s, left); R.render(scene, cam) }
     }
     size()
     const ro = new ResizeObserver(size); ro.observe(stage)
@@ -245,7 +245,7 @@ export function Stage({ ready }: { ready: boolean }) {
         <canvas ref={head} aria-hidden="true" />
         <canvas ref={inkc} aria-hidden="true" />
         <canvas ref={glc} aria-hidden="true" />
-        <button ref={hold} type="button" className="stage-hold" aria-label="Aadhi, the college blackbuck. Press and hold." />
+        <button ref={hold} type="button" className="stage-hold" aria-label="Aadhi, the college mascot. Press and hold." />
         <div ref={copy} className="stage-copy">
           <div>
             <h1>Code. Create. Connect.&nbsp;’27</h1>
@@ -258,8 +258,8 @@ export function Stage({ ready }: { ready: boolean }) {
           </div>
         </div>
         <div ref={p1} className="pane pane-r">
-          <h2>You’ll know you have arrived when you see him.</h2>
-          <p>This is Aadhi, the college mascot. He is a blackbuck, and his statue stands on the roundabout past the main gate. His wild cousins live in the middle of Chennai, in Guindy National Park.</p>
+          <h2>You have probably walked past him already.</h2>
+          <p>This is Aadhi, the college mascot. He is a blackbuck in a track jacket, and he stands on the roundabout past the main gate with one fist in the air. His wild cousins live in the middle of Chennai, in Guindy National Park.</p>
         </div>
         <div ref={p2} className="pane pane-l">
           <h2>Then he becomes the whole campus.</h2>
