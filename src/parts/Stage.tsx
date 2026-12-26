@@ -1,17 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import * as THREE from "three"
-import art from "../assets/aadhi.webp"
-import { COUNT, DATA } from "../data/points"
 import { MEALS, chennai, dayNo } from "../data/programme"
+import { both } from "../lib/cloud"
 import { INK, INK_FRAG, Trail, dry, drawInk, lay, makeGl, releaseGl, uploadTex } from "../lib/ink"
 import { layoutLine, turn } from "../lib/pixel"
 import { allFound, find } from "../lib/store"
 import { clamp01, coarse, damp, easeInOut3, rand, smooth, still } from "../lib/util"
+import { Bits } from "./Bits"
 import { Link } from "./Shell"
 
-// The first page follows the point-bust template (MIT, Kedhareswer Naidu): a bitmap headline that parts around a figure.
-// Here it is Aadhi, as the college draws him. He is whole while he stands still. When he goes to dust, or turns into the
-// campus, the drawing gives way to dots of the same colours in the same places.
+// The first page follows the point-bust template (MIT, Kedhareswer Naidu): a bitmap headline that parts around a
+// sculpture made of points. Here the sculpture is Aadhi, printed in ink instead of light, and he turns into the campus.
 
 const HELLOS: [string, string, string][] = [
   ["VANAKKAM", "Vanakkam", "Tamil"], ["CZESC", "Cześć", "Polish"], ["PRYVIT", "Pryvit", "Ukrainian"], ["HOLA", "Hola", "Spanish"], ["MARHABA", "Marhaba", "Arabic"],
@@ -19,14 +18,14 @@ const HELLOS: [string, string, string][] = [
 ]
 
 const VERT = `
-uniform mat4 uA,uB;uniform float uT,uIntro,uDust,uTime,uUnit,uPre,uShake,uHem,uSolid;uniform vec2 uPtr;uniform float uRip,uAspect;
-attribute vec3 pB,nB,rnd,cA;attribute vec2 ik;varying float vA;varying vec3 vC;
+uniform mat4 uA,uB;uniform float uT,uIntro,uDust,uTime,uUnit,uPre,uShake,uHem;uniform vec2 uPtr;uniform float uRip,uAspect;
+attribute vec3 pB,nA,nB,rnd;attribute vec2 ik;varying float vA;
 void main(){
  float t=smoothstep(rnd.x*.45,.55+rnd.x*.45,uT);float k=sin(3.14159*t);
  vec3 a=(uA*vec4(position,1.)).xyz,b=(uB*vec4(pB,1.)).xyz;
  vec3 mid=mix(a,b,.5)+(rnd-.5)*vec3(3.2,2.4,1.8);
  vec3 w=mix(mix(a,mid,t),mix(mid,b,t),t);
- vec3 n=normalize(t<.5?uA[2].xyz:mat3(uB)*nB);
+ vec3 n=normalize(t<.5?mat3(uA)*nA:mat3(uB)*nB);
  float ds=smoothstep(rnd.y*.5,.5+rnd.y*.5,uDust);
  w+=(normalize(a-vec3(uA[3][0],uA[3][1]+.1,0.))*.5+(rnd-.5)*2.6)*ds*vec3(1.,.8,.5);w.y-=ds*ds*.5;
  float it=smoothstep(rnd.z*.55,.45+rnd.z*.55,uIntro);
@@ -41,25 +40,9 @@ void main(){
  if(uPre>.5){sz=loose>.04||t>.5||face<.02?0.:3.7;mv.z-=.075;}
  vec4 cp=projectionMatrix*mv;vec2 nd=cp.xy/cp.w;vec2 dd=(nd-uPtr)*vec2(uAspect,1.);float d=length(dd)+1e-4;
  float push=uRip*exp(-d*d/.016)*(1.-t*.6);nd+=dd/d*vec2(1./uAspect,1.)*push*.045*(1.+.5*sin(d*52.-uTime*7.));cp.xy=nd*cp.w;
- gl_Position=sz<=.05?vec4(9.,9.,9.,1.):cp;gl_PointSize=max(sz*2.*uUnit/-mv.z,uPre>.5?0.:.9);vA=hem*it*min(1.,sz*3.)*(1.-smoothstep(.75,1.,uSolid));vC=mix(cA,vec3(.05),smoothstep(.25,.8,t));
+ gl_Position=sz<=.05?vec4(9.,9.,9.,1.):cp;gl_PointSize=max(sz*2.*uUnit/-mv.z,uPre>.5?0.:.9);vA=hem*it*min(1.,sz*3.);
 }`
-const FRAG = `varying float vA;varying vec3 vC;void main(){float d=length(gl_PointCoord-.5);float w=fwidth(d);float a=1.-smoothstep(.5-w*1.4,.5,d);if(a*vA<.02)discard;gl_FragColor=vec4(vC,a*vA);}`
-/** The drawing itself, on one flat sheet that the pointer can ruffle like water. */
-const ART_V = `uniform mat4 uA;varying vec2 vU,vN;void main(){vU=uv;vec4 p=projectionMatrix*viewMatrix*uA*vec4(position,1.);vN=p.xy/p.w;gl_Position=p;}`
-const ART_F = `uniform sampler2D uM;uniform float uSolid,uHem,uTime,uRip,uAspect;uniform vec2 uPtr,uK;uniform float uCut;varying vec2 vU,vN;void main(){if(vN.y<uCut)discard;vec2 dd=(vN-uPtr)*vec2(uAspect,1.);float d=length(dd)+1e-4;float push=uRip*exp(-d*d/.016)*.03*(1.+.5*sin(d*52.-uTime*7.));vec4 c=texture2D(uM,vU-dd/d*vec2(1./uAspect,1.)*push*uK);gl_FragColor=vec4(c.rgb,c.a*uSolid*smoothstep(uHem,uHem+.36,vU.y*2.-1.));}`
-
-function cloud() {
-  const raw = atob(DATA), u8 = new Uint8Array(raw.length), n = COUNT
-  for (let i = 0; i < raw.length; i++) u8[i] = raw.charCodeAt(i)
-  const f = (a: ArrayLike<number>, k: number) => { const o = new Float32Array(a.length); for (let i = 0; i < o.length; i++) o[i] = a[i] * k; return o }
-  const g = new THREE.BufferGeometry(), rnd = new Float32Array(n * 3), ik = new Float32Array(n * 2), at = new Float32Array(n * 3), xy = new Int16Array(u8.slice(0, n * 4).buffer), ib = u8.subarray(n * 16, n * 17)
-  for (let i = 0; i < n; i++) { rnd[i * 3] = rand(i + 1); rnd[i * 3 + 1] = rand(i + 7.3); rnd[i * 3 + 2] = rand(i + 3.7); ik[i * 2] = 0.3; ik[i * 2 + 1] = ib[i] / 255; at[i * 3] = xy[i * 2] / 32767; at[i * 3 + 1] = xy[i * 2 + 1] / 32767 }
-  const set = (k: string, a: Float32Array, s: number) => g.setAttribute(k, new THREE.BufferAttribute(a, s))
-  set("position", at, 3); set("cA", f(u8.subarray(n * 4, n * 7), 1 / 255), 3)
-  set("pB", f(new Int16Array(u8.slice(n * 7, n * 13).buffer), 2 / 32767), 3); set("nB", f(new Int8Array(u8.slice(n * 13, n * 16).buffer), 1 / 127), 3)
-  set("rnd", rnd, 3); set("ik", ik, 2)
-  return g
-}
+const FRAG = `varying float vA;uniform vec3 uC;void main(){float d=length(gl_PointCoord-.5);float w=fwidth(d);float a=1.-smoothstep(.5-w*1.4,.5,d);if(a*vA<.02)discard;gl_FragColor=vec4(uC,a*vA);}`
 
 function status(): [string, string] {
   const n = chennai(), d = dayNo(n.date), s = (v: number, w: string) => `${v} ${w}${v === 1 ? "" : "s"}`
@@ -80,7 +63,7 @@ function useStatus() {
 export function Stage({ ready }: { ready: boolean }) {
   const track = useRef<HTMLElement>(null), pin = useRef<HTMLDivElement>(null)
   const head = useRef<HTMLCanvasElement>(null), inkc = useRef<HTMLCanvasElement>(null), glc = useRef<HTMLCanvasElement>(null)
-  const copy = useRef<HTMLDivElement>(null), p1 = useRef<HTMLDivElement>(null), p2 = useRef<HTMLDivElement>(null), hold = useRef<HTMLButtonElement>(null)
+  const bits = useRef<HTMLDivElement>(null), copy = useRef<HTMLDivElement>(null), p1 = useRef<HTMLDivElement>(null), p2 = useRef<HTMLDivElement>(null), hold = useRef<HTMLButtonElement>(null)
   const [word, setWord] = useState(0), seen = useRef(new Set([0]))
   const api = useRef({ word: (_: number) => {}, party: () => {}, start: () => {} })
   const [a, b] = useStatus()
@@ -109,16 +92,12 @@ export function Stage({ ready }: { ready: boolean }) {
     let R: THREE.WebGLRenderer | null = null
     try { R = new THREE.WebGLRenderer({ canvas: gc, alpha: true, antialias: false, powerPreference: "high-performance" }); R.outputColorSpace = THREE.LinearSRGBColorSpace } catch { gc.style.display = "none" }
     const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, 1, 20)
-    const U = { uA: { value: new THREE.Matrix4() }, uB: { value: new THREE.Matrix4() }, uT: { value: 0 }, uIntro: { value: quiet ? 1 : 0 }, uDust: { value: 0 }, uShake: { value: 0 }, uHem: { value: -1.12 }, uTime: { value: 0 }, uUnit: { value: 1 }, uPtr: { value: new THREE.Vector2(9, 9) }, uRip: { value: 0 }, uAspect: { value: 1 }, uSolid: { value: 0 }, uCut: { value: -1 }, uK: { value: new THREE.Vector2(0.5, 0.5) }, uM: { value: null as THREE.Texture | null } }
-    const geo = cloud()
+    const U = { uA: { value: new THREE.Matrix4() }, uB: { value: new THREE.Matrix4() }, uT: { value: 0 }, uIntro: { value: quiet ? 1 : 0 }, uDust: { value: 0 }, uShake: { value: 0 }, uHem: { value: -1.12 }, uTime: { value: 0 }, uUnit: { value: 1 }, uPtr: { value: new THREE.Vector2(9, 9) }, uRip: { value: 0 }, uAspect: { value: 1 }, uC: { value: new THREE.Vector3(0.05, 0.05, 0.05) } }
+    const geo = both()
     for (const pre of [1, 0]) {
       const m = new THREE.Points(geo, new THREE.ShaderMaterial({ uniforms: { ...U, uPre: { value: pre } }, vertexShader: VERT, fragmentShader: pre ? "void main(){if(length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(.9647,.8314,0.,1.);}" : FRAG, transparent: true, depthTest: true, depthWrite: !!pre}))
       m.frustumCulled = false; m.renderOrder = pre ? 0 : 1; scene.add(m)
     }
-    const sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: U, vertexShader: ART_V, fragmentShader: ART_F, transparent: true, depthTest: false, depthWrite: false }))
-    let drawn = false
-    sheet.frustumCulled = false; sheet.renderOrder = 2; scene.add(sheet)
-    const tex = new THREE.TextureLoader().load(art, (x) => { x.anisotropy = 4; U.uM.value = x; drawn = true })
     // ---- headline and ink
     const hg = hc.getContext("2d")!, G = makeGl(ic, INK_FRAG), mask = document.createElement("canvas")
     let cur = 0, halves = [layoutLine("VANA"), layoutLine("KKAM")], wordAt = -9, dirty = true, all = allFound() ? 1 : 0, box = { x: 0, y: 0, w: 1, h: 1 }
@@ -131,8 +110,8 @@ export function Stage({ ready }: { ready: boolean }) {
     }
     if (ready) api.current.start()
     // on tall screens he stands between the headline and the copy, whatever their heights
-    let fit = { s: 0.7, y: -0.13 }, line = -1
-    const pose = () => (small ? fit : { s: 1.06, y: -0.41 }) // on wide screens the bottom of the window cuts him at the waist
+    let fit = { s: 0.7, y: -0.13 }
+    const pose = () => (small ? fit : { s: 0.88, y: -0.29 })
     const unit = () => H / (2 * 5.6 * Math.tan((14 * Math.PI) / 180))
     const size = () => {
       const r = stage.getBoundingClientRect()
@@ -141,13 +120,13 @@ export function Stage({ ready }: { ready: boolean }) {
       hc.width = W * dpr; hc.height = H * dpr
       const id = Math.min(dpr, 1.5); ic.width = W * id; ic.height = H * id
       setHalves(); dirty = true
-      if (small) { const u0 = unit(), top = 74 + ((W - 2 * Math.max(20, W * 0.028)) / 62) * 10 + 4, end = H - copy.current!.offsetHeight, s = Math.min((end - top) / u0 / 1.96, W / u0 / 1.9); fit = { s, y: (H / 2 - end) / u0 + 0.95 * s }; line = 1 - (2 * end) / H }
+      if (small) { const u0 = unit(), top = 74 + ((W - 2 * Math.max(20, W * 0.028)) / 62) * 10 + 4, end = H - copy.current!.offsetHeight - 4, s = Math.min((end - top) / u0 / 2.44, W / u0 / 2.08); fit = { s, y: (H / 2 - top) / u0 - 1.80 * s } }
       const q = pose(), u = unit()
-      Object.assign(hb.style, { width: q.s * u * 1.5 + "px", height: q.s * u * 1.8 + "px", left: W / 2 + "px", top: H / 2 - (q.y + 0.05 * q.s) * u + "px" })
+      Object.assign(hb.style, { width: q.s * u * 1.5 + "px", height: q.s * u * 1.9 + "px", left: W / 2 + "px", top: H / 2 - (q.y + 0.42 * q.s) * u + "px" })
     }
     const drawHead = (show: number) => {
       hg.setTransform(dpr, 0, 0, dpr, 0, 0); hg.clearRect(0, 0, W, H)
-      const q = pose(), u = unit(), c0 = W / 2, m = Math.max(20, W * 0.028), gap = 0.93 * q.s * u
+      const q = pose(), u = unit(), c0 = W / 2, m = Math.max(20, W * 0.028), gap = 1.07 * q.s * u
       let cw: number, lefts: number[], top: number
       if (small) { cw = (W - 2 * m) / halves[0].cols; if (halves[0].cols < 50) cw = Math.min(cw, (W - 2 * m) / 50); lefts = [m]; top = 74 }
       else { cw = Math.min((c0 - gap - m) / Math.max(...halves.map((h) => h.cols)), H * 0.028); lefts = [c0 - gap - halves[0].cols * cw, c0 + gap]; top = H / 2 - (q.y + 0.2 * q.s) * u - cw * 5.4 }
@@ -174,7 +153,7 @@ export function Stage({ ready }: { ready: boolean }) {
     hb.addEventListener("pointerdown", down); addEventListener("pointerup", up); addEventListener("pointercancel", up)
     hb.addEventListener("keydown", kd); hb.addEventListener("keyup", up); hb.addEventListener("contextmenu", stop)
 
-    const look = { y: 0.3, p: 0 }, trail: Trail = [], e = new THREE.Euler(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4()
+    const look = { y: 0.1, p: 0 }, trail: Trail = [], e = new THREE.Euler(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4(), m3 = new THREE.Matrix4()
     const put = (o: THREE.Matrix4, x: number, y: number, z: number, s: number, rx: number, ry: number, piv: number) => { e.set(rx, ry, 0, "XYZ"); o.makeTranslation(x, y + piv * s, z).multiply(m1.makeRotationFromEuler(e)).multiply(m2.makeScale(s, s, s)).multiply(m3.makeTranslation(0, -piv, 0)) }
     const mix = (p: number, q: number, t: number) => p + (q - p) * t
     const pane = (el: HTMLElement, on: number) => { el.style.visibility = on > 0.01 ? "visible" : "hidden"; el.style.setProperty("--on", on.toFixed(3)) }
@@ -188,7 +167,7 @@ export function Stage({ ready }: { ready: boolean }) {
       us = us < 0 || quiet ? u : damp(us, u, dt, 0.13)
       const t = born < 0 ? 0 : quiet ? 99 : tn - born
       const out = smooth(us, 0.1, 0.55), left = smooth(us, 0.3, 0.95), burst = clamp01((us - 1.6) / 0.95), settle = smooth(us, 2.3, 3)
-      pane(copy.current!, 1 - out); pane(p1.current!, smooth(us, 0.75, 1.1) * (1 - smooth(us, 1.55, 1.8))); pane(p2.current!, smooth(us, 2.3, 2.7))
+      pane(copy.current!, 1 - out); pane(bits.current!, (1 - out) * (quiet ? 1 : smooth(t, 1.4, 2.2))); pane(p1.current!, smooth(us, 0.75, 1.1) * (1 - smooth(us, 1.55, 1.8))); pane(p2.current!, smooth(us, 2.3, 2.7))
       hb.style.visibility = out < 0.2 ? "visible" : "hidden"
       // hold him and he goes to dust
       if (pressed && !dusting && out < 0.2) { held += dt; if (held > 1.15) { dusting = true; held = 0; pressed = false; find("aadhi") } } else if (!dusting) held = Math.max(0, held - dt * 3)
@@ -229,23 +208,22 @@ export function Stage({ ready }: { ready: boolean }) {
       // sculpture
       ptr.e *= Math.exp(-dt * 2.2)
       const nx = ptr.on ? (ptr.x / W) * 2 - 1 : 0, ny = ptr.on ? (ptr.y / H) * 2 - 1 : 0, q = pose(), A = W / H
-      look.y = damp(look.y, ptr.on ? nx * 0.3 : quiet ? 0 : Math.sin(tn * 0.35) * 0.09, dt, 0.32); look.p = damp(look.p, ny * 0.07, dt, 0.32)
-      put(U.uA.value, mix(0, small ? 0 : -0.44 * A, left), mix(q.y, small ? 0.36 : -0.4, left), mix(0, small ? 0 : 1.55, left), mix(q.s, small ? Math.min(0.64, A * 1.15) : q.s, left), look.p * (1 - left * 0.5), look.y, 0.2)
+      look.y = damp(look.y, ptr.on ? nx * 0.62 : 0.06 + (quiet ? 0 : Math.sin(tn * 0.35) * 0.14), dt, 0.32); look.p = damp(look.p, ny * 0.2, dt, 0.32)
+      put(U.uA.value, mix(0, small ? 0 : -0.44 * A, left), mix(q.y, small ? 0.36 : -0.62, left), mix(0, small ? 0 : 1.55, left), mix(q.s, small ? Math.min(0.64, A * 1.15) : q.s, left), look.p * (1 - left * 0.5), mix(look.y, 0.5 + look.y * 0.35, left), 0.2)
       put(U.uB.value, small ? 0 : 0.46 * A, small ? 0.62 : -0.02, small ? -1.4 : 0, small ? Math.min(1.1, A * 1.62) : Math.min(1.3, A * 0.8), 0.86 + look.p * 0.4, -0.55 + settle * 0.35 + look.y * 0.25 + (quiet ? 0 : Math.sin(tn * 0.12) * 0.12), 0)
-      U.uHem.value = small ? mix(-1.5, -1, left) : -1.5; U.uCut.value = small ? mix(line, -1.02, smooth(left, 0, 0.35)) : -1.02
+      U.uHem.value = small ? mix(-0.66, -1.12, left) : -1.12
       U.uT.value = quiet ? (burst > 0.5 ? 1 : 0) : burst
       U.uTime.value = tn
-      U.uSolid.value = drawn ? (quiet ? (burst > 0.5 ? 0 : 1) : smooth(t, 1.25, 1.65) * (1 - smooth(burst, 0, 0.05)) * (1 - smooth(U.uDust.value, 0, 0.06))) : 0
       if (born >= 0 && !quiet) U.uIntro.value = clamp01(t / 1.5)
       U.uPtr.value.set(ptr.on ? nx : 9, ptr.on ? -ny : 9)
       U.uRip.value = damp(U.uRip.value, quiet || !ptr.on ? 0 : Math.min(1, 0.35 + ptr.e), dt, 0.2)
-      if (R) { cam.position.set(0, 0, 5.6); cam.aspect = A; cam.updateProjectionMatrix(); U.uAspect.value = A; { const sc = q.s * cam.projectionMatrix.elements[5] / 5.6; U.uK.value.set((0.5 * A) / sc, 0.5 / sc) } U.uUnit.value = 0.0041 * (H / (2 * Math.tan((14 * Math.PI) / 180))) * dpr * mix(q.s, small ? 0.62 : q.s, left); R.render(scene, cam) }
+      if (R) { cam.position.set(0, 0, 5.6); cam.aspect = A; cam.updateProjectionMatrix(); U.uAspect.value = A; U.uUnit.value = 0.0041 * (H / (2 * Math.tan((14 * Math.PI) / 180))) * dpr * mix(q.s, small ? 0.62 : q.s, left); R.render(scene, cam) }
     }
     size()
-    const ro = new ResizeObserver(size); ro.observe(stage); ro.observe(copy.current!)
+    const ro = new ResizeObserver(size); ro.observe(stage)
     const io = new IntersectionObserver((x) => { seenIt = x[0].isIntersecting; last = performance.now() }); io.observe(tr)
     raf = requestAnimationFrame(frame)
-    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); geo.dispose(); sheet.geometry.dispose(); tex.dispose(); R?.dispose(); R?.forceContextLoss(); releaseGl(G) }
+    return () => { cancelAnimationFrame(raf); ro.disconnect(); io.disconnect(); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); geo.dispose(); R?.dispose(); R?.forceContextLoss(); releaseGl(G) }
   }, [])
 
   return (
@@ -256,6 +234,7 @@ export function Stage({ ready }: { ready: boolean }) {
         <canvas ref={inkc} aria-hidden="true" />
         <canvas ref={glc} aria-hidden="true" />
         <button ref={hold} type="button" className="stage-hold" aria-label="Aadhi, the college mascot. Press and hold." />
+        <div ref={bits} className="bits"><Bits /></div>
         <div ref={copy} className="stage-copy">
           <div>
             <h1>Code. Create. Connect.&nbsp;’27</h1>
@@ -269,7 +248,7 @@ export function Stage({ ready }: { ready: boolean }) {
         </div>
         <div ref={p1} className="pane pane-r">
           <h2>You have probably walked past him already.</h2>
-          <p>This is Aadhi, the college mascot. He is a blackbuck in a track jacket, and he stands on the roundabout past the main gate with one fist in the air. His wild cousins live in the middle of Chennai, in Guindy National Park.</p>
+          <p>This is Aadhi, the college mascot. He is a blackbuck in a track jacket, and he stands on the roundabout past the main gate, fist up, pleased to see you. His wild cousins live in the middle of Chennai, in Guindy National Park.</p>
         </div>
         <div ref={p2} className="pane pane-l">
           <h2>Then he becomes the whole campus.</h2>

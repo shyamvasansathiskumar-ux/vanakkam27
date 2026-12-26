@@ -3,7 +3,7 @@ import { find } from "../lib/store"
 import { clamp01, damp, easeInOut3, still } from "../lib/util"
 
 // The field of switches, after the switchboard-folio template (MIT, Kedhareswer Naidu).
-const G: Record<string, string[]> = {
+export const G: Record<string, string[]> = {
   C: ["..#####", ".######", "###....", "##.....", "##.....", "##.....", "##.....", "##.....", "###....", ".######", "..#####"],
   H: ["##...##", "##...##", "##...##", "##...##", "#######", "#######", "##...##", "##...##", "##...##", "##...##", "##...##"],
   E: ["#######", "#######", "##.....", "##.....", "######.", "######.", "##.....", "##.....", "##.....", "#######", "#######"],

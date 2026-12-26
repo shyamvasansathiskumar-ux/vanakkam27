@@ -3,6 +3,7 @@ import { COBALT, Gl, INK, INK_FRAG, LOADER_FRAG, PAPER, YELLOW, drawInk, makeGl,
 import { ART, lit } from "../lib/pixel"
 import { FINDS, FindId, allFound, forget, isFound, onFind, useFinds } from "../lib/store"
 import { useVault } from "../lib/vault"
+import { Buddy } from "./Buddy"
 import { CheckIn } from "./CheckIn"
 import { clamp01, cx, easeInOut3, easeOut3, rand, still } from "../lib/util"
 
@@ -171,6 +172,7 @@ export function Shell({ render }: { render: (p: PageId, ready: boolean) => React
       <canvas ref={flood} className="flood" aria-hidden="true" />
       <Loader done={() => setReady(true)} />
       {ask && <CheckIn key={ask.k} code={ask.code} close={() => setAsk(null)} done={() => { const to = lead ? "programme" : "guests"; setAsk(null); if (page !== to) go(to); else scrollTo(0, 0) }} />}
+      <Buddy page={page} />
       {card && <Card close={() => setCard(false)} />}
       <Toast open={() => setCard(true)} />
     </Ctx.Provider>

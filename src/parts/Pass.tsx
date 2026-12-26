@@ -1,10 +1,11 @@
 import { CSSProperties, ReactNode } from "react"
 import mark from "../assets/irc-mark.png"
-import { CLUBS, DEPT, UNIS, YEAR, uniOf } from "../data/places"
+import { CLUBS, DEPT, ROLES, UNIS, YEAR, uniOf } from "../data/places"
 import { TrackId, track } from "../data/programme"
 import { Crew, Guest, Person, roomFor, useVault } from "../lib/vault"
 import { layoutLine } from "../lib/pixel"
 import { cx, rand } from "../lib/util"
+import { G } from "./Board"
 import { Mark, Pixels } from "./Shell"
 
 const seed = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7)
@@ -118,9 +119,57 @@ function Irc({ c }: { c: Crew }) {
     </svg>
     <div className="irc-face"><Face g={c} /></div>
     <div className="irc-foot"><Big room={86} max={18}>{c.call}</Big><About c={c} /></div>
-    <div className="irc-band"><img src={mark} alt="" width={224} height={224} /><div><b>{CLUBS.irc}</b><Days c={c} /></div></div>
+    <Band c={c} />
   </>
 }
+const Band = ({ c }: { c: Crew }) => <div className="irc-band"><img src={mark} alt="" width={224} height={224} /><div><small>{ROLES[c.role || ""] || "Volunteer"}</small><b>{CLUBS.irc}</b><Days c={c} /></div></div>
+/** A word thrown on a strip of switches. */
+function Switches({ lines, cols }: { lines: string[]; cols: number }) {
+  const rows = lines.length * 13 + 2, on = new Set<number>()
+  lines.forEach((w, k) => { const x0 = Math.floor((cols - (w.length * 8 - 1)) / 2); [...w].forEach((ch, i) => G[ch].forEach((r, y) => [...r].forEach((z, x) => { if (z === "#") on.add((y + 2 + k * 13) * cols + x0 + i * 8 + x) }))) })
+  return <svg className="sws" viewBox={`0 0 ${cols * 4} ${rows * 3.6}`} aria-hidden="true">{Array.from({ length: cols * rows }, (_, i) => { const x = i % cols, y = (i - x) / cols, k = on.has(i); return <g key={i} transform={`translate(${x * 4 + 0.3} ${y * 3.6 + 0.5})`}><rect width="3.4" height="2.4" rx="1.2" className={k ? "s-on" : "s-off"} /><circle cx={k ? 2.2 : 1.2} cy="1.2" r=".85" className={k ? "k-on" : "k-off"} /></g> })}</svg>
+}
+/** The President: his office in switches, and a sunburst of dots behind him. */
+function President({ c }: { c: Crew }) {
+  const d: ReactNode[] = []
+  for (let r = 0; r < 17; r++) for (let i = 0; i < 48; i++) { const a = ((i + (r % 2) / 2) / 48) * Math.PI * 2, q = 27 + r * 3.7, s = (0.35 + 0.95 * Math.pow(0.5 + 0.5 * Math.cos(a * 12), 2)) * (0.55 + r * 0.05); d.push(<circle key={r + "," + i} cx={(Math.sin(a) * q).toFixed(2)} cy={(-Math.cos(a) * q).toFixed(2)} r={s.toFixed(2)} />) }
+  return <>
+    <div className="of-top"><Switches lines={["PRESIDENT"]} cols={75} /></div>
+    <div className="of-face"><svg className="burst" viewBox="-50 -52 100 100" aria-hidden="true">{d}</svg><Face g={c} /></div>
+    <div className="of-foot"><Big room={86} max={16.5}>{c.call}</Big><About c={c} /></div>
+    <Band c={c} />
+  </>
+}
+/** The Vice President: the same panel in two lines, and the lines of the globe behind her, in dots. */
+function Vice({ c }: { c: Crew }) {
+  const d: ReactNode[] = [], put = (x: number, y: number, s: number) => d.push(<circle key={d.length} cx={x.toFixed(2)} cy={y.toFixed(2)} r={s} />)
+  for (let i = 0; i < 96; i++) { const a = (i / 96) * Math.PI * 2; put(Math.cos(a) * 45, Math.sin(a) * 45, 0.95) }
+  for (const m of [-0.86, -0.5, 0, 0.5, 0.86]) for (let i = -21; i <= 21; i++) { const v = (i / 22) * Math.PI / 2; put(Math.cos(v) * 45 * m, Math.sin(v) * 45, 0.7) }
+  for (const v of [-0.62, 0, 0.62]) { const w = Math.cos(v) * 45, n = Math.round(w / 2.3); for (let i = -n; i <= n; i++) put((i / n) * w, Math.sin(v) * 45, 0.7) }
+  return <>
+    <div className="of-top"><Switches lines={["VICE", "PRESIDENT"]} cols={75} /></div>
+    <div className="of-face"><svg className="burst" viewBox="-50 -52 100 100" aria-hidden="true">{d}</svg><Face g={c} /></div>
+    <div className="of-foot"><Big room={86} max={17}>{c.call}</Big><About c={c} /></div>
+    <Band c={c} />
+  </>
+}
+/** The Treasurer: a coin with a milled edge. */
+function Treasurer({ c }: { c: Crew }) {
+  return <>
+    <svg className="coin" viewBox="-50 -50 100 100" aria-hidden="true">
+      <circle r="49.4" className="c-rim" />{Array.from({ length: 120 }, (_, i) => <rect key={i} x="-.55" y="-49.4" width="1.1" height="3.4" transform={`rotate(${i * 3})`} className="c-mill" />)}
+      <circle r="45.2" className="c-field" /><circle r="33.2" className="c-in" />
+      <defs><path id="coin-a" d="M0 36.6A36.6 36.6 0 1 1 .01 36.6" /><path id="coin-b" d="M0 -41.6A41.6 41.6 0 1 0 .01 -41.6" /></defs>
+      <text textAnchor="middle"><textPath href="#coin-a" startOffset="50%">TREASURER</textPath></text>
+      <text textAnchor="middle" className="c-low"><textPath href="#coin-b" startOffset="50%">REPRESENT, DON’T RELOCATE</textPath></text>
+      {[-1, 1].map((k) => <circle key={k} cx={k * 39.1} cy="-1" r="1.7" className="c-mill" />)}
+    </svg>
+    <div className="irc-face"><Face g={c} /></div>
+    <div className="irc-foot"><Big room={86} max={18}>{c.call}</Big><About c={c} /></div>
+    <Band c={c} />
+  </>
+}
+const OFFICER = { president: President, vp: Vice, treasurer: Treasurer }
 /** Everyone else on the team: initials thrown on a panel of switches, or the portrait when we have it. */
 function Team({ c }: { c: Crew }) {
   const L = layoutLine(initials(c)), W = 18, H = 13, x0 = Math.floor((W - L.cols) / 2), on = (x: number, y: number) => x >= x0 && x < x0 + L.cols && y >= 1 && y < 11 && L.on[(y - 1) * L.cols + x - x0]
@@ -134,7 +183,7 @@ function Team({ c }: { c: Crew }) {
 /** `bare` leaves the room out: for the picture people save and send around. */
 export function Pass({ g, bare }: { g: Person; bare?: boolean }) {
   const v = useVault(), room = bare ? null : roomFor(v, g.id)
-  if (g.kind === "crew") return g.club === "irc" ? <div className="pass pass-irc"><Irc c={g} /></div> : <div className="pass pass-tm"><Team c={g} /></div>
+  if (g.kind === "crew") { const O = g.role && OFFICER[g.role]; return O ? <div className={cx("pass", "pass-" + g.role)}><O c={g} /></div> : g.club === "irc" ? <div className="pass pass-irc"><Irc c={g} /></div> : <div className="pass pass-tm"><Team c={g} /></div> }
   const F = FRONT[g.t]
   return <div className={cx("pass", "pass-" + g.t)}><F g={g} /><p className="pass-tag">{room ? <span className="key">{room.no}{room.floor && ", " + room.floor}</span> : <span>Code. Create. Connect. ’27</span>}<span>{track(g.t).short}</span></p></div>
 }
