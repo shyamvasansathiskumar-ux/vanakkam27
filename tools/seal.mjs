@@ -26,15 +26,16 @@ for (const x of everyone) if (!codes.who[x.id] || x.id === again) codes.who[x.id
 const salt = Buffer.from(codes.salt, "base64")
 const derive = async (code) => new Uint8Array(await C.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-512", salt, iterations: ROUNDS }, await C.subtle.importKey("raw", enc.encode(code.replace(/-/g, "")), "PBKDF2", false, ["deriveBits"]), 512))
 const lock = async (raw, { photo = Buffer.alloc(0), ...data }) => { // [length][text][photo], padded so the size of a lock says little about what is inside
-  const words = enc.encode(JSON.stringify(data)), full = new Uint8Array(Math.ceil((8 + words.length + photo.length) / 8192) * 8192), at = new DataView(full.buffer)
+  const words = enc.encode(JSON.stringify(data)), full = new Uint8Array(Math.ceil((8 + words.length + photo.length) / 512) * 512), at = new DataView(full.buffer)
   at.setUint32(0, words.length); at.setUint32(4, photo.length); full.set(words, 8); full.set(photo, 8 + words.length)
   const iv = C.getRandomValues(new Uint8Array(12)), key = await C.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"])
   return b64(Buffer.concat([iv, Buffer.from(await C.subtle.encrypt({ name: "AES-GCM", iv }, key, full))]))
 }
-const common = C.getRandomValues(new Uint8Array(32)), locks = {}, keys = []
-for (const x of everyone) { const b = await derive(codes.who[x.id]), id = b64(b.slice(32, 48)); locks[id] = await lock(b.slice(0, 32), { ...x, common: b64(common) }); keys.push([id, b64(b.slice(0, 32))]) }
-{ const b = await derive(codes.desk); locks[b64(b.slice(32, 48))] = await lock(b.slice(0, 32), { kind: "desk", id: "desk", keys, common: b64(common) }) }
-const shared = await lock(common, { ...people.shared, crew: people.crew.map(({ name, dept, y, d }) => ({ n: name, dept, y, d })) })
+const common = C.getRandomValues(new Uint8Array(32)), locks = {}
+for (const x of everyone) { const b = await derive(codes.who[x.id]), id = b64(b.slice(32, 48)); locks[id] = await lock(b.slice(0, 32), { id: x.id, common: b64(common) }) }
+{ const b = await derive(codes.desk); locks[b64(b.slice(32, 48))] = await lock(b.slice(0, 32), { id: "desk", common: b64(common) }) }
+// what everybody who has checked in can see: the people, the rota, the plan, the contacts. Photographs follow in one run.
+const shared = await lock(common, { ...people.shared, people: everyone.map(({ photo, ...x }) => ({ ...x, size: photo.length })), photo: Buffer.concat(everyone.map((x) => x.photo)) })
 fs.writeFileSync(codeFile, JSON.stringify(codes, null, 1))
 fs.writeFileSync("src/data/vault.json", JSON.stringify({ salt: codes.salt, rounds: ROUNDS, shared, locks: Object.fromEntries(Object.entries(locks).sort(([a], [b]) => (a < b ? -1 : 1))) }))
 console.log(everyone.length, "locked,", everyone.filter((x) => x.photo.length).length, "with a photo,", Math.round(fs.statSync("src/data/vault.json").size / 1024), "KB")

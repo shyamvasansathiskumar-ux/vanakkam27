@@ -6,6 +6,9 @@ const dir = process.argv[2], P = JSON.parse(fs.readFileSync(path.join(dir, "peop
 const codes = [C.desk, ...Object.values(C.who)], words = new Set([...codes, ...codes.map((c) => c.replace(/-/g, ""))])
 for (const x of [...P.guests, ...P.crew]) { words.add(x.name); words.add(x.id) ; for (const w of x.name.split(" ")) if (w.length > 5) words.add(w) }
 for (const d of P.shared.days) words.add(d.line)
+for (const g of P.guests) if (g.says) for (const v of [g.says.study, g.says.off, g.says.came, g.says.reply]) if (v) words.add(v)
+for (const [, who, no] of P.shared.contacts) { words.add(who); words.add(no); words.add(no.replace(/ /g, "")); words.add(no.replace(/ /g, "").slice(3)) }
+words.add(P.shared.hostel.wifiPassword)
 for (const f of fs.readdirSync(path.join(dir, "photos"))) { const b = fs.readFileSync(path.join(dir, "photos", f)).toString("base64"); words.add(b.slice(3000, 3060)) }
 let bad = 0, n = 0
 const walk = (d) => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { if (["node_modules", ".git"].includes(e.name)) continue; const f = path.join(d, e.name); if (e.isDirectory()) { walk(f); continue } n++; const s = fs.readFileSync(f, "latin1"), u = fs.readFileSync(f, "utf8"); for (const w of words) if (w.length > 5 && (u.includes(w) || s.includes(w))) { bad++; console.log("FOUND", JSON.stringify(w.slice(0, 40)), "in", f) } } }
