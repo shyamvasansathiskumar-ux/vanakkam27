@@ -7,6 +7,8 @@ import { clamp01, cx, damp, easeInOut3, easeOut3, still } from "../lib/util"
 import { useVault } from "../lib/vault"
 import { Board } from "../parts/Board"
 import { Foot } from "../parts/Foot"
+import { Homes } from "../parts/Homes"
+import { Leaders } from "../parts/Leaders"
 import { Kolam } from "../parts/Kolam"
 import { CheckInButton, Link, Pixels } from "../parts/Shell"
 import { Stage } from "../parts/Stage"
@@ -185,6 +187,7 @@ export function Welcome({ ready }: { ready: boolean }) {
       <Stage ready={ready} />
       <Reel />
       <Manifesto />
+      <Homes />
       <Tracks />
       <Days />
       <section className="morning" data-tone="yellow">
@@ -196,6 +199,7 @@ export function Welcome({ ready }: { ready: boolean }) {
         <Kolam />
       </section>
       <Bus />
+      <Leaders />
       <section className="onward" data-tone="yellow">
         <Link to="guests">Passes<span>Yours opens with your code</span></Link>
         <Link to="people">People<span>Who is here, and something to play with</span></Link>

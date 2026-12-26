@@ -167,7 +167,7 @@ export function MapPage() {
   const { shared, me, lead, room } = useVault(), { go: turnTo } = useNav(), VENUES = shared?.venues || {}, days = Object.keys(VENUES)
   const [t, setT] = useState<TrackId>("ct"), [picked, setDay] = useState(""), day = picked || days.find((d) => d >= chennai().date) || days[days.length - 1] || ""
   useEffect(() => { if (me?.kind === "guest") setT(me.t); else if (lead) setT(lead) }, [me, lead])
-  useEffect(() => () => { trip.from = trip.to = "" }, [])
+  useEffect(() => { const f = () => { if (trip.from) setStart(trip.from); if (trip.to) { setTo(trip.to); setSeen(null) } }; addEventListener("trip", f); return () => { removeEventListener("trip", f); trip.from = trip.to = "" } }, [])
   const [flatMap, setFlat] = useState(false), [start, setStart] = useState<string>(trip.from || (room?.at === "boys-hostel" ? "boys-hostel" : "main-gate")), [to, setTo] = useState<string | null>(trip.to || null), [seen, setSeen] = useState<string | null>(null), [fail, setFail] = useState(false)
   const host = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), tags = useRef<HTMLDivElement>(null), api = useRef<ReturnType<typeof makeScene> | null>(null)
   const rooms: Venue[] = useMemo(() => [...(VENUES[day]?.all || []), ...(VENUES[day]?.[t] || [])], [shared, day, t])
