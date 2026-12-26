@@ -72,7 +72,8 @@ const Row = ({ g, right, hit, dim, mine }: { g: Guest; right: boolean; hit: bool
         <dl>
           {s.study && <div><dt>Studies</dt><dd>{s.study}</dd></div>}
           {s.off && <div><dt>Off the clock</dt><dd>{s.off}</dd></div>}
-          <div><dt>Came for</dt><dd>{s.came}</dd></div>
+          {s.came && <div><dt>Came for</dt><dd>{s.came}</dd></div>}
+          {s.thrill && <div><dt>Excited by</dt><dd>{s.thrill}</dd></div>}
         </dl>
         <p className="pe-reply">{s.reply}</p>
         {Toy && Toy()}
