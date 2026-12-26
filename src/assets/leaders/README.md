@@ -1,0 +1,1 @@
+Put portraits here and rebuild: `chairperson.jpg`, `vice-chairman.jpg`, `principal.jpg` (jpg, png or webp, about 600 x 750, plain background). The page prints them in dots. Until a file is here, the initials stand in for it. Use photographs the college has given you.
