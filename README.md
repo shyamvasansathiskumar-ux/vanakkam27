@@ -25,7 +25,7 @@ What it does not do: it cannot tell the office who has checked in, it cannot sto
     node tools/seal.mjs ../private --new ID       # new code for one person
     node tools/check.mjs ../private               # make sure nothing private can be read here
 
-`private/` sits outside the repository: `people.json`, `codes.json` and `photos/<id>.webp` (520 x 650, background removed). Public words are in `src/data/programme.ts`, `src/data/places.ts` and `src/data/rules.ts`. The mascot is the college's own drawing; `tools/aadhi.py` prepares it. Hostel rooms are written only in their owner's lock and in a list the desk code opens. People who run a programme are in `people.json` under `leads`: each gets a code for the page in `src/pages/Programme.tsx`, and their names are never written to the site.
+`private/` sits outside the repository: `people.json`, `codes.json` and `photos/<id>.webp` (520 x 650, background removed). Public words are in `src/data/programme.ts`, `src/data/places.ts` and `src/data/rules.ts`. Aadhi, the college's blackbuck, is modelled in `tools/aadhi.py` and drawn as black dots; he also answers questions in `src/lib/talk.ts`, by rules, with nothing sent anywhere. Portraits for the leaders go in `src/assets/leaders/`. Hostel rooms are written only in their owner's lock and in a list the desk code opens. People who run a programme are in `people.json` under `leads`: each gets a code for the page in `src/pages/Programme.tsx`, and their names are never written to the site.
 
 Add `?at=2027-01-04T12:40` to the address to see the site as it will look at that moment in Chennai.
 
