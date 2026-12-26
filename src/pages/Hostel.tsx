@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { MEALS, OFFICE, chennai } from "../data/programme"
+import { DONTS, DOS } from "../data/rules"
 import { layoutLine } from "../lib/pixel"
 import { cx, rand } from "../lib/util"
 import { useVault } from "../lib/vault"
 import { Foot } from "../parts/Foot"
-import { Link } from "../parts/Shell"
+import { CheckInButton, Link } from "../parts/Shell"
 
 /** Stars behind the heading. They show in the night colours. */
 function Ceiling({ dark }: { dark: boolean }) {
@@ -40,7 +41,7 @@ function MealClock() {
         <h2 className="h">{now ? `${now.name} is being served` : `${next.name} in ${left >= 60 ? Math.floor(left / 60) + " h " : ""}${left % 60} min`}</h2>
         <p>All four meals are in the Purple Hall, in A Block. Lunch is short, so walk over early.</p>
         <ul className="meal-list">{MEALS.map((m) => <li key={m.id} className={cx(now === m && "is-now")}><b>{m.name}</b><span>{m.says}</span></li>)}</ul>
-        <p>Tell the office about allergies before you land. “No spice” is a request. “Allergic to nuts” is an instruction, and we will treat it as one.</p>
+        <p>Tell the dining team about allergies on your first day. “No spice” is a request. “Allergic to nuts” is an instruction, and we will treat it as one.</p>
         <Link to="map" className="btn">Find the Purple Hall</Link>
       </div>
     </section>
@@ -107,10 +108,35 @@ function Tamil() {
   )
 }
 
+function Wifi() {
+  const { shared } = useVault(), [said, setSaid] = useState("")
+  const copy = async (k: string, v: string) => { try { await navigator.clipboard.writeText(v); setSaid(k + " copied") } catch { setSaid("Press and hold the text to copy it") } }
+  const h = shared?.hostel
+  return (
+    <section className="wifi">
+      <h2 className="h">Wi-Fi</h2>
+      {h ? <><dl>{[["Username", h.wifiName], ["Password", h.wifiPassword]].map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd><button type="button" onClick={() => copy(k, v)}>Copy</button></div>)}</dl><p role="status">{said || "Type them exactly like this. The username is all small letters."}</p></> : <><p>The username and password appear here once you check in.</p><CheckInButton className="btn">Check in</CheckInButton></>}
+    </section>
+  )
+}
+
+/** The campus sheet as switches: do's are on, don'ts are off. Try to turn one the wrong way. */
+function Rules() {
+  const [no, setNo] = useState(""), t = useRef(0)
+  useEffect(() => () => clearTimeout(t.current), [])
+  const row = (on: boolean) => (x: string) => <li key={x}><button type="button" className={cx(no === x && "is-no")} onClick={() => { setNo(""); clearTimeout(t.current); requestAnimationFrame(() => setNo(x)); t.current = window.setTimeout(() => setNo(""), 700) }}><span className="sw" data-on={on ? "1" : "0"} aria-hidden="true"><i /></span><span>{x}</span></button></li>
+  return (
+    <section className="rules">
+      <h2 className="h">Leave these on, and those off</h2>
+      <p>The campus rules, as switches. They only stay one way.</p>
+      <div><div><h3>Do</h3><ul>{DOS.map(row(true))}</ul></div><div><h3>Don’t</h3><ul>{DONTS.map(row(false))}</ul></div></div>
+    </section>
+  )
+}
+
 export function Hostel() {
-  const [dark, setDark] = useState(false), { shared } = useVault(), h = shared?.hostel
+  const [dark, setDark] = useState(false), { shared } = useVault()
   const flip = () => setDark(!dark)
-  const extra = [["Wi-Fi", h?.wifiName], ["Password", h?.wifiPassword], ["Warden", h?.warden]].filter((x) => x[1])
   return (
     <div className="hostel" data-dark={dark ? "" : undefined} data-tone={dark ? "ink" : "paper"}>
       <section className="room">
@@ -122,15 +148,17 @@ export function Hostel() {
         <button type="button" className="big-sw" role="switch" aria-checked={!dark} aria-label="Day or night colours for this page" onClick={flip}><i /></button>
       </section>
       <MealClock />
+      <Wifi />
       <section className="land">
-        <h2 className="h">Before you land, and just after</h2>
+        <h2 className="h">Your first day</h2>
         <dl>
-          <div><dt>Fill in the e-Arrival Card</dt><dd>India no longer uses the paper form. Every foreign visitor completes the card online in the 72 hours before landing, on the government’s own site: <a href="https://indianvisaonline.gov.in/earrival/" target="_blank" rel="noreferrer">indianvisaonline.gov.in/earrival</a>. It is free, so close any page that asks for money.</dd></div>
-          <div><dt>Keep your passport and visa within reach</dt><dd>The college has to report every foreign guest’s stay within 24 hours of arrival. Show your papers at check-in and it takes a minute.</dd></div>
-          <div><dt>Pack for 21 to 30 degrees</dt><dd>Winter in Chennai is a warm day and a mild night, with the odd shower. Cotton, a hat, something with sleeves for the bus, and shoes that come off easily.</dd></div>
-          <div><dt>Drink filtered or bottled water</dt><dd>Never from the tap. Carry a bottle on every outing.</dd></div>
+          <div><dt>Show your passport and visa once</dt><dd>The hostel has to report every foreign guest’s stay within 24 hours of arrival. It takes a minute. After that, lock the originals away and carry copies.</dd></div>
+          <div><dt>Drink filtered or bottled water</dt><dd>Never from the tap. Take a bottle on every outing.</dd></div>
+          <div><dt>Dress for 21 to 30 degrees</dt><dd>Winter in Chennai is a warm day and a mild night, with the odd shower. Cotton, a hat, sleeves for the bus, and shoes that come off easily.</dd></div>
+          <div><dt>Lost, or just unsure?</dt><dd>Two volunteers sit at the help desk. Any volunteer will do, though: that is what the tags are for.</dd></div>
         </dl>
       </section>
+      <Rules />
       <Plugs />
       <section className="temple">
         <h2 className="h">Three visits with a dress code</h2>
@@ -140,11 +168,11 @@ export function Hostel() {
         <p>Cover your shoulders and knees. At the temples, shoes come off before you go in and the camera stays in your bag unless someone tells you otherwise. The innermost shrine is often for Hindus only. The courtyards, the pillars and the evening lamps are for everybody.</p>
       </section>
       <Tamil />
-      <section className="help">
-        <h2 className="h">If something goes wrong</h2>
-        <ul><li><a href="tel:112">112</a><p>Any emergency</p></li><li><a href="tel:108">108</a><p>Ambulance</p></li><li><a href="tel:1363">1363</a><p>Tourist helpline, day and night, in twelve languages</p></li></ul>
-        <p>For everything smaller, ask the volunteer nearest to you, or write to <a href={"mailto:" + OFFICE}>{OFFICE}</a>.</p>
-        {extra.length > 0 && <dl className="extra">{extra.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>}
+      <section className="help" id="help">
+        <h2 className="h">Who to call</h2>
+        {shared ? <ul>{shared.contacts.map(([what, who, no]) => <li key={who}><p>{what}</p><b>{who}</b><a href={"tel:" + no.replace(/ /g, "")}>{no}</a></li>)}</ul>
+          : <><p>Names and phone numbers are for people who are here.</p><CheckInButton className="btn">Check in to see them</CheckInButton></>}
+        <p>You can also ask the volunteer nearest to you, or write to <a href={"mailto:" + OFFICE}>{OFFICE}</a>.</p>
       </section>
       <Foot sign="Sleep well|eat better" />
     </div>

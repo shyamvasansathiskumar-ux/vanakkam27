@@ -5,6 +5,7 @@ import { clamp01, cx, damp, still } from "../lib/util"
 import { Shared, useVault } from "../lib/vault"
 import { Board } from "../parts/Board"
 import { Foot } from "../parts/Foot"
+import { CrewWall } from "./Guests"
 import { CheckInButton } from "../parts/Shell"
 import { useScroll } from "./Welcome"
 
@@ -16,7 +17,7 @@ export function Volunteers() {
         <Board word="CREW" count={setFlips} />
         <div className="c-copy" data-quiet><h1>Thirty-four students, and always one of them with you.</h1><p>{flips < 6 ? "On the bus, at the temple, in the queue for lunch. The tiles are yours: drag across them." : flips < 90 ? `${flips} tiles turned so far. Keep going.` : `${flips} tiles. That will do. Go and meet them.`}</p></div>
       </section>
-      {shared ? <Rota CREW={shared.crew} /> : <section className="c-day is-shut" data-tone="paper">
+      {shared ? <><Rota crew={shared.crew} /><section className="c-tags" data-tone="ink"><h2 className="h">All the tags</h2><p>Look for these. Take one down and turn it over to see which days they are with you.</p><CrewWall crew={shared.crew} /></section></> : <section className="c-day is-shut" data-tone="paper">
         <h2 className="h">Who is with whom</h2>
         <p>Names and days are for our guests and our team. Check in with your code and the rota appears.</p>
         <CheckInButton className="btn">Check in</CheckInButton>
@@ -26,7 +27,8 @@ export function Volunteers() {
   )
 }
 
-function Rota({ CREW }: { CREW: Shared["crew"] }) {
+function Rota({ crew }: { crew: Shared["crew"] }) {
+  const CREW = useMemo(() => crew.map((c) => ({ n: c.name, dept: c.dept, y: c.y, d: c.d })), [crew])
   const [i, setI] = useState(() => { const now = chennai().date, k = DUTY.findIndex((d) => d >= now); return now < DUTY[0] ? 1 : k < 0 ? DUTY.length - 1 : k })
   const { me } = useVault(), [who, setWho] = useState(me?.kind === "crew" ? me.name : "")
   const teams = useMemo(() => TRACKS.map((t) => ({ t, p: CREW.filter((c) => c.d[i] === t.rota) })), [i])

@@ -198,11 +198,12 @@ export function Welcome({ ready }: { ready: boolean }) {
       <Bus />
       <section className="onward" data-tone="yellow">
         <Link to="guests">Passes<span>Yours opens with your code</span></Link>
+        <Link to="people">People<span>Who is here, and something to play with</span></Link>
         <Link to="volunteers">Volunteers<span>Who is with you, and on which day</span></Link>
-        <Link to="hostel">Hostel<span>Meals, plugs, temples, Tamil</span></Link>
+        <Link to="hostel">Hostel<span>Wi-Fi, contacts, meals, campus rules, Tamil</span></Link>
         <Link to="map">Campus map<span>How to get from bed to class</span></Link>
       </section>
-      <Foot sign="See you|at the gate" />
+      <Foot sign="Welcome|to REC" />
     </>
   )
 }
