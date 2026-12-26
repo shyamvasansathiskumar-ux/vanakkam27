@@ -6,10 +6,11 @@ import { Shell } from "./parts/Shell"
 import { Guests } from "./pages/Guests"
 import { Hostel } from "./pages/Hostel"
 import { People } from "./pages/People"
+import { Programme } from "./pages/Programme"
 import { MapPage } from "./pages/Map"
 import { Volunteers } from "./pages/Volunteers"
 import { Welcome } from "./pages/Welcome"
 
 createRoot(document.getElementById("root")!).render(
-  <Shell render={(p, ready) => p === "guests" ? <Guests /> : p === "people" ? <People /> : p === "volunteers" ? <Volunteers /> : p === "hostel" ? <Hostel /> : p === "map" ? <MapPage /> : <Welcome ready={ready} />} />,
+  <Shell render={(p, ready) => p === "guests" ? <Guests /> : p === "programme" ? <Programme /> : p === "people" ? <People /> : p === "volunteers" ? <Volunteers /> : p === "hostel" ? <Hostel /> : p === "map" ? <MapPage /> : <Welcome ready={ready} />} />,
 )
