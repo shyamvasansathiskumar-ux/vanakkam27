@@ -225,4 +225,90 @@ function Taj() {
     down={put} move={(p, held) => held && put(p)} />
 }
 
-export const TOYS: Record<string, () => ReactNode> = { pen: () => <Pen />, stamps: () => <Stamps />, reps: () => <Reps />, tooth: () => <Tooth />, lens: () => <Lens />, waves: () => <Waves />, breath: () => <Breath />, spice: () => <Spice />, beat: () => <Beat />, horse: () => <Horse />, boards: () => <Break />, joint: () => <Joint />, taj: () => <Taj /> }
+/** Pedal. The antelope tops out at eighty. */
+function Ride() {
+  const s = useRef({ v: 0, d: 0, a: 0, gap: 0, won: false, shown: 0 }), [say, setSay] = useState("Tap fast to pedal. The blackbuck does 80 km/h.")
+  const leg = (g: CanvasRenderingContext2D, x: number, y: number, a: number, b: number, l: number) => { const kx = x + Math.sin(a) * l, ky = y + Math.cos(a) * l; g.beginPath(); g.moveTo(x, y); g.lineTo(kx, ky); g.lineTo(kx + Math.sin(b) * l, ky + Math.cos(b) * l); g.stroke() }
+  return <Pad label="A bicycle racing a blackbuck. Tap to pedal" hint={<span role="status">{say}</span>}
+    draw={(g, w, h, dt, t) => {
+      const q = s.current, calm = still(); q.v = Math.max(0, q.v - q.v * 0.27 * dt - 1.2 * dt); q.d += q.v * dt * 7; q.a += q.v * dt * 0.16
+      const buck = clamp01(q.v / 34) * 80 * (q.won ? 0.97 : 1); q.gap = damp(q.gap, q.v < 3 ? 0.34 : Math.max(-1, Math.min(1, (buck - q.v) / 46)), dt, 0.5)
+      if (!q.won && q.v >= 80) { q.won = true; setSay("80. You have passed an antelope.") } else if (q.won && q.v < 30) { q.won = false; setSay("Again? He has got his breath back.") }
+      fill(g, L, w, h); const gy = h * 0.68, k = Math.min(1, w / 460), M = (x: number, r: number) => ((x % r) + r) % r
+      g.fillStyle = "#7f8ff5"; for (let i = 0; i < 7; i++) { const x = M(i * 170 - q.d * 0.18, 1190) - 120; g.beginPath(); g.ellipse(x, gy, 96, 34 + (i % 3) * 16, 0, Math.PI, 0); g.fill() }
+      g.fillStyle = B; for (let i = 0; i < 6; i++) { const x = M(i * 210 - q.d * 0.5, 1260) - 60; g.fillRect(x - 2, gy - 46 - (i % 2) * 14, 4, 50 + (i % 2) * 14); for (let j = 0; j < 6; j++) { g.save(); g.translate(x, gy - 46 - (i % 2) * 14); g.rotate(j * 1.05 + 0.3); g.beginPath(); g.ellipse(11, 0, 12, 3.2, 0.2, 0, 7); g.fill(); g.restore() } }
+      g.fillStyle = K; g.fillRect(0, gy + 3, w, h); g.fillStyle = Y; for (let i = 0; i < 10; i++) g.fillRect(M(i * 120 - q.d, 1200) - 80, gy + 24, 46, 4)
+      if (q.v > 45 && !calm) { g.strokeStyle = W; g.lineWidth = 2; for (let i = 0; i < 6; i++) { const x = M(i * 190 - q.d * 1.7, 1140) - 100, y = gy - 20 - rand(i + 4) * h * 0.42; g.globalAlpha = (q.v - 45) / 60; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 50, y); g.stroke() } g.globalAlpha = 1 }
+      g.lineCap = "round"; g.lineJoin = "round"
+      { // the blackbuck: dark above, white below, two long screws of horn
+        const run = q.d * 0.05, go = clamp01(q.v / 14), hop = Math.abs(Math.sin(run)) * 9 * go; g.save(); g.translate(w / 2 + q.gap * w * 0.44, gy - 34 * k - hop * k); g.scale(k, k); g.rotate(Math.sin(run * 2) * 0.05 * go); g.strokeStyle = K; g.lineWidth = 4.2
+        for (const [x, o, f] of [[-19, 0, -1], [-15, 0.5, -1], [15, 1.7, 1], [19, 2.2, 1]]) { const a = Math.sin(run + o) * 0.95 * go; leg(g, x, 6, a, a - 0.25 * f - Math.cos(run + o) * 0.5 * go, 15) }
+        g.fillStyle = K; g.beginPath(); g.ellipse(0, 0, 27, 11, -0.04, 0, 7); g.fill(); g.fillStyle = W; g.beginPath(); g.ellipse(1, 6, 21, 5, 0, 0, 7); g.fill()
+        g.lineWidth = 9; g.beginPath(); g.moveTo(20, -3); g.lineTo(31, -22); g.stroke(); g.lineWidth = 8; g.beginPath(); g.moveTo(32, -24); g.lineTo(43, -20); g.stroke(); dot(g, 35, -25, 2.4, W); g.lineWidth = 3
+        for (const z of [0, 5]) { g.beginPath(); for (let i = 0; i <= 12; i++) { const u = i / 12, x = 30 - z - u * 15 + Math.sin(u * 15) * 2.6, y = -28 - u * 30; i ? g.lineTo(x, y) : g.moveTo(x, y) } g.stroke() } g.beginPath(); g.moveTo(-26, -3); g.lineTo(-33, 3 + Math.sin(t * 6) * 2); g.stroke(); g.restore()
+      }
+      { // the bicycle, and somebody low over the bars
+        g.save(); g.translate(w / 2 - q.gap * w * 0.1, gy - 21 * k); g.scale(k * 1.12, k * 1.12); g.strokeStyle = K; g.lineWidth = 3.4
+        for (const x of [-27, 27]) { g.beginPath(); g.arc(x, 2, 18, 0, 7); g.stroke(); g.lineWidth = 1.3; for (let i = 0; i < 5; i++) { const a = q.a * 2.4 + i * 1.257; g.beginPath(); g.moveTo(x, 2); g.lineTo(x + Math.cos(a) * 17, 2 + Math.sin(a) * 17); g.stroke() } g.lineWidth = 3.4 }
+        g.strokeStyle = B; g.lineWidth = 4; g.beginPath(); g.moveTo(-27, 2); g.lineTo(-2, 4); g.lineTo(21, -22); g.lineTo(-12, -22); g.lineTo(-2, 4); g.moveTo(-27, 2); g.lineTo(-12, -22); g.moveTo(27, 2); g.lineTo(20, -28); g.lineTo(28, -30); g.stroke()
+        const hip = { x: -14, y: -31 }; for (const o of [Math.PI, 0]) { const fx = -2 + Math.cos(q.a + o) * 8, fy = 5 + Math.sin(q.a + o) * 8, dx = fx - hip.x, dy = fy - hip.y, dd = Math.hypot(dx, dy), b = Math.sqrt(Math.max(0, 22 * 22 - (dd / 2) ** 2)); g.strokeStyle = o ? "#4a4d60" : K; g.lineWidth = 6; g.beginPath(); g.moveTo(hip.x, hip.y); g.lineTo(hip.x + dx / 2 + (dy / dd) * b, hip.y + dy / 2 - (dx / dd) * b); g.lineTo(fx, fy); g.stroke() }
+        g.strokeStyle = Y; g.lineWidth = 11; g.beginPath(); g.moveTo(-13, -33); g.quadraticCurveTo(-2, -52, 11, -48); g.stroke(); g.strokeStyle = W; g.lineWidth = 5; g.beginPath(); g.moveTo(11, -47); g.lineTo(18, -36); g.lineTo(27, -31); g.stroke(); dot(g, 21, -55, 7.5, W); g.fillStyle = K; g.beginPath(); g.ellipse(19, -58, 10, 6, 0.15, Math.PI, 0); g.fill(); g.restore()
+      }
+      const big = Math.min(54, h * 0.2); g.fillStyle = K; g.textAlign = "left"; g.font = `800 ${big}px Anek, sans-serif`; const n = String(Math.round(q.v)); g.fillText(n, 20, 14 + big * 0.8); const nw = g.measureText(n).width; g.font = "650 17px Anek, sans-serif"; g.fillText("km/h", 26 + nw, 14 + big * 0.8)
+    }}
+    down={() => { const q = s.current; q.v = Math.min(96, q.v + 12.5 * (1 - q.v / 122)) }} />
+}
+
+/** A wall. Yellow holds are good. Lavender ones only look it. */
+type Hold = Pt & { bad: boolean }
+const route = (): Hold[] => { const o: Hold[] = [{ x: 0.5, y: 0, bad: false }]; let x = 0.5; for (let i = 1; i <= 9; i++) { const side = Math.random() < 0.5 ? -1 : 1; x = Math.min(0.78, Math.max(0.22, x + side * (0.1 + Math.random() * 0.12))); o.push({ x, y: i, bad: false }); const bx = x > 0.5 ? x - 0.24 - Math.random() * 0.12 : x + 0.24 + Math.random() * 0.12; o.push({ x: bx, y: i + (Math.random() - 0.5) * 0.3, bad: true }) } return o }
+function Climb() {
+  const s = useRef({ R: route(), at: 0, x: 0.5, y: 0, cam: 0, fall: 0, grip: 1, side: 1 }), box = useRef({ H: 60, by: 0 }), [n, setN] = useState(0), [say, setSay] = useState("Tap the next yellow hold. Lavender ones are loose.")
+  const drop = (m: string) => { const q = s.current; q.fall = 0.55; q.at = 0; q.grip = 1; setN(0); setSay(m) }
+  return <Pad label="A climbing wall. Tap the next hold" hint={<><span role="status">{say}</span>{n >= 9 && <button type="button" onClick={() => { Object.assign(s.current, { R: route(), at: 0, grip: 1 }); setN(0); setSay("A new route.") }}>Climb down</button>}</>}
+    draw={(g, w, h, dt, t) => {
+      const q = s.current, H = h * 0.2, good = q.R.filter((r) => !r.bad), me = good[q.at]; q.fall = Math.max(0, q.fall - dt)
+      q.x = damp(q.x, me.x, dt, 0.09); q.y = damp(q.y, me.y, dt, q.fall ? 0.16 : 0.09); q.cam = damp(q.cam, Math.max(0, q.y - 0.7), dt, 0.18)
+      if (q.at > 0 && q.at < 9) { q.grip -= dt / 4.5; if (q.grip <= 0) drop("Your arms gave up. From the ground, again.") }
+      const by = h * 0.62 + q.cam * H; box.current = { H, by }; const W0 = Math.min(w, 620), X = (x: number) => w / 2 + (x - 0.5) * W0, Yy = (y: number) => by - y * H
+      fill(g, B, w, h); g.strokeStyle = "#1a2ab4"; g.lineWidth = 3; for (let i = -2; i < 14; i++) { const y = Yy(i * 1.3); g.beginPath(); g.moveTo(0, y); g.lineTo(w, y - 26); g.stroke() }
+      g.fillStyle = K; g.fillRect(0, Yy(-1.5), w, h * 2)
+      { const y = Yy(9) - 10, r = H * 1.25; g.fillStyle = "#1a2ab4"; g.beginPath(); g.moveTo(0, y - 4); g.lineTo(w, y - 44); g.lineTo(w, -h * 3); g.lineTo(0, -h * 3); g.fill(); g.fillStyle = B; g.fillRect(0, y - h * 4, w, h * 4 - 60); g.save(); g.translate(X(0.5) + (X(good[9].x) < w / 2 ? 1 : -1) * W0 * 0.22, y - r - 18); g.rotate(-0.12); g.fillStyle = Y; g.beginPath(); g.ellipse(0, 0, r, r * 1.04, 0, 0, 7); g.fill(); g.fillStyle = "#cfae00"; g.beginPath(); g.ellipse(r * 0.24, r * 0.32, r * 0.62, r * 0.5, 0.3, 0, 7); g.fill(); g.fillStyle = Y; g.beginPath(); g.ellipse(r * 0.04, r * 0.12, r * 0.72, r * 0.56, 0.3, 0, 7); g.fill(); g.restore() }
+      for (const r of q.R) { const x = X(r.x), y = Yy(r.y), next = !r.bad && r.y === q.at + 1; if (next && !still()) { g.globalAlpha = 0.35 + 0.25 * Math.sin(t * 5); g.strokeStyle = W; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 22 + Math.sin(t * 5) * 3, 0, 7); g.stroke(); g.globalAlpha = 1 } g.fillStyle = r.bad ? L : Y; g.beginPath(); g.ellipse(x, y, 17, 11, rand(r.y * 9 + r.x * 40) * 2, 0, 7); g.fill(); g.fillStyle = "rgb(13 13 13 / .25)"; g.beginPath(); g.ellipse(x, y + 4, 10, 3, 0, 0, 7); g.fill() }
+      { const hx = X(q.x), hy = Yy(q.y), sw = still() ? 0 : Math.sin(t * 2.2) * 5 + (q.fall ? Math.sin(t * 40) * 6 : 0), cx = hx - q.side * 15 + sw, cy = hy + 40, k = Math.min(1.15, H / 52); g.save(); g.lineCap = "round"; g.lineJoin = "round"
+        const limb = (c: string, lw: number, ...p: number[]) => { g.strokeStyle = c; g.lineWidth = lw; g.beginPath(); g.moveTo(p[0], p[1]); for (let i = 2; i < p.length; i += 2) g.lineTo(p[i], p[i + 1]); g.stroke() }
+        limb(K, 9, cx, cy + 28 * k, cx + 17, cy + 43 * k, cx + 7 - sw * 0.5, cy + 62 * k); limb(K, 9, cx, cy + 28 * k, cx - 19, cy + 40 * k, cx - 15 - sw * 0.7, cy + 61 * k); limb(W, 7, cx - q.side * 5, cy + 3, cx - q.side * 23, cy + 10, cx - q.side * 27, cy - 9)
+        limb(Y, 18, cx, cy + 5, cx, cy + 24 * k); limb(W, 7, cx + q.side * 5, cy + 1, hx + q.side * 3, hy + 22, hx, hy + 3); dot(g, cx, cy - 15, 10, W); g.fillStyle = K; g.beginPath(); g.arc(cx, cy - 17, 10, Math.PI, 0); g.fill(); g.restore() }
+      if (q.at > 0 && q.at < 9) { const x = 18, bw = 92; g.fillStyle = "#1a2ab4"; g.beginPath(); g.roundRect(x, 18, bw, 10, 5); g.fill(); g.fillStyle = q.grip < 0.3 ? "#ff6a4d" : W; g.beginPath(); g.roundRect(x, 18, Math.max(10, bw * q.grip), 10, 5); g.fill(); g.font = "650 15px Anek, sans-serif"; g.textAlign = "left"; g.fillStyle = W; g.fillText("Grip", x, 46) }
+    }}
+    down={(p, w) => {
+      const q = s.current, { H, by } = box.current, W0 = Math.min(w, 620); if (q.fall || q.at >= 9) return
+      const near = q.R.map((r) => ({ r, d: Math.hypot(w / 2 + (r.x - 0.5) * W0 - p.x, by - r.y * H - p.y) })).sort((a, b) => a.d - b.d)[0]; if (near.d > 42) return
+      if (near.r.bad) { if (Math.abs(near.r.y - q.at) < 2.3) drop("Loose rock. From the ground, again."); return }
+      if (near.r.y > q.at + 2) { setSay("Too far. One hold at a time."); return } if (near.r.y <= q.at) return
+      const good = q.R.filter((r) => !r.bad); q.side = good[near.r.y].x > good[q.at].x ? 1 : -1; q.at = near.r.y; q.grip = 1; setN(q.at); setSay(q.at >= 9 ? "Top. The butter ball has not moved either." : `${9 - q.at} to the top. Do not hang about.`)
+    }} />
+}
+
+/** A knight, sent to pick up the tennis balls. */
+const KNIGHT = ["....#.#...", "...#####..", "..#######.", ".##.#####.", "#########.", "####.####.", ".#..#####.", "...######.", "..#######.", ".########.", "..######..", ".########."]
+const deal = () => { const o = new Set<number>(); while (o.size < 6) { const x = Math.floor(Math.random() * 25); if (x !== 20) o.add(x) } return o }
+function Knight() {
+  const s = useRef({ at: 20, from: 20, k: 1, balls: deal() }), box = useRef({ x: 0, y: 0, s: 1 }), [n, setN] = useState(0), [left, setLeft] = useState(6), px = useRef(lit(KNIGHT))
+  const can = (a: number, b: number) => { const dx = Math.abs((a % 5) - (b % 5)), dy = Math.abs(Math.floor(a / 5) - Math.floor(b / 5)); return dx * dy === 2 }
+  return <Pad label="A small chess board with a knight and six tennis balls" hint={<><span role="status">{!left ? `Game, set and match, in ${n} moves.` : n ? `${left} ${left === 1 ? "ball" : "balls"} left, ${n} ${n === 1 ? "move" : "moves"}.` : "Move the knight. Collect all six balls."}</span>{!left && <button type="button" onClick={() => { s.current = { at: 20, from: 20, k: 1, balls: deal() }; setN(0); setLeft(6) }}>New balls, please</button>}</>}
+    draw={(g, w, h, dt, t) => {
+      const q = s.current, z = Math.floor(Math.min((h - 78) / 5, (w - 24) / 5)), x0 = Math.round((w - z * 5) / 2), y0 = 12; box.current = { x: x0, y: y0, s: z }; q.k = still() ? 1 : Math.min(1, q.k + dt / 0.3)
+      const c = (i: number) => ({ x: x0 + ((i % 5) + 0.5) * z, y: y0 + (Math.floor(i / 5) + 0.5) * z })
+      fill(g, K, w, h); for (let i = 0; i < 25; i++) { const p = c(i); g.fillStyle = (i % 5 + Math.floor(i / 5)) % 2 ? B : L; g.fillRect(p.x - z / 2, p.y - z / 2, z, z); if (left && q.k === 1 && can(q.at, i)) { g.strokeStyle = W; g.globalAlpha = 0.9; g.lineWidth = 2.5; g.beginPath(); g.arc(p.x, p.y, z * 0.36, 0, 7); g.stroke(); g.globalAlpha = 1 } }
+      for (const i of q.balls) { const p = c(i), r = z * 0.23, y = p.y - (still() ? 0 : Math.abs(Math.sin(t * 2.6 + i)) * 4); g.fillStyle = "rgb(13 13 13 / .3)"; g.beginPath(); g.ellipse(p.x, p.y + r, r * 0.8, 3, 0, 0, 7); g.fill(); dot(g, p.x, y, r, "#e4f222"); g.strokeStyle = W; g.lineWidth = 2; g.beginPath(); g.arc(p.x - r * 1.15, y, r * 0.95, -0.85, 0.85); g.stroke(); g.beginPath(); g.arc(p.x + r * 1.15, y, r * 0.95, Math.PI - 0.85, Math.PI + 0.85); g.stroke() }
+      const a = c(q.from), b = c(q.at), e = q.k * q.k * (3 - 2 * q.k), u = z * 0.068, X = a.x + (b.x - a.x) * e - u * 5, Yy = a.y + (b.y - a.y) * e - u * 6 - Math.sin(Math.PI * e) * z * 0.5
+      for (const [o, col] of [[1.6, K], [0, Y]] as [number, string][]) { g.fillStyle = col; for (const [x, y] of px.current) g.fillRect(X + x * u - o, Yy + y * u - o, u + o * 2 + 0.4, u + o * 2 + 0.4) }
+    }}
+    down={(p) => {
+      const q = s.current, b = box.current, x = Math.floor((p.x - b.x) / b.s), y = Math.floor((p.y - b.y) / b.s); if (x < 0 || y < 0 || x > 4 || y > 4 || q.k < 1 || !q.balls.size) return
+      const i = y * 5 + x; if (!can(q.at, i)) return; q.from = q.at; q.at = i; q.k = 0; setN((v) => v + 1); if (q.balls.delete(i)) setLeft(q.balls.size)
+    }} />
+}
+
+export const TOYS: Record<string, () => ReactNode> = { pen: () => <Pen />, stamps: () => <Stamps />, reps: () => <Reps />, tooth: () => <Tooth />, lens: () => <Lens />, waves: () => <Waves />, breath: () => <Breath />, spice: () => <Spice />, beat: () => <Beat />, horse: () => <Horse />, boards: () => <Break />, joint: () => <Joint />, taj: () => <Taj />, ride: () => <Ride />, climb: () => <Climb />, knight: () => <Knight /> }

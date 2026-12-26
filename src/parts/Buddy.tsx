@@ -7,9 +7,9 @@ import { coarse, cx, damp, still } from "../lib/util"
 import { useVault } from "../lib/vault"
 import { Pixels, PageId, useNav } from "./Shell"
 
-const VERT = `uniform float uUnit,uPre,uWake;attribute vec3 nA;attribute float ik;varying float vA;
+const VERT = `uniform float uUnit,uPre,uWake,uFat;attribute vec3 nA;attribute float ik;varying float vA;
 void main(){vec4 w=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*nA);vec4 mv=viewMatrix*w;float face=dot(n,normalize(cameraPosition-w.xyz));
-float s=sqrt(ik)*2.55*smoothstep(.02,.34,face)*mix(.8,1.,uWake);if(uPre>.5){s=face<.02?0.:2.6;mv.z-=.075;}
+float s=pow(ik,.5+uFat*.55)*(2.55+uFat*1.5)*smoothstep(.02,.34,face)*mix(.8,1.,uWake);if(uPre>.5){s=face<.02?0.:2.6;mv.z-=.075;}
 vA=min(1.,s*3.)*smoothstep(-.02,.2,position.y);gl_Position=s<=.05?vec4(9.):projectionMatrix*mv;gl_PointSize=max(s*2.*uUnit/-mv.z,uPre>.5?0.:.8);}`
 const FRAG = `varying float vA;void main(){float d=length(gl_PointCoord-.5);float w=fwidth(d);float a=1.-smoothstep(.5-w*1.4,.5,d);if(a*vA<.03)discard;gl_FragColor=vec4(.05,.05,.05,a*vA);}`
 type Mood = "hop" | "nod" | "shake" | "spin" | "munch"
@@ -23,7 +23,7 @@ function Bust({ awake, mood }: { awake: boolean; mood: { m: Mood; k: number } | 
     const c = cv.current!; let R: THREE.WebGLRenderer
     try { R = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: false }) } catch { return }
     R.outputColorSpace = THREE.LinearSRGBColorSpace
-    const big = c.clientWidth > 130, part = big ? 0.42 : 0.2, tall = big ? 1.86 : 1.5, geo = bust(part), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera((Math.atan(tall / 2 / 4.5) * 360) / Math.PI, 1, 0.5, 20), G = new THREE.Group(), U = { uUnit: { value: 1 }, uWake: { value: wake.current ? 1 : 0 } }
+    const big = c.clientWidth > 130, part = big ? 0.5 : 0.8, tall = big ? 1.86 : 1.34, geo = bust(part), S = new THREE.Scene(), cam = new THREE.PerspectiveCamera((Math.atan(tall / 2 / 4.5) * 360) / Math.PI, 1, 0.5, 20), G = new THREE.Group(), U = { uFat: { value: big ? 0 : 1 }, uUnit: { value: 1 }, uWake: { value: wake.current ? 1 : 0 } }
     for (const pre of [1, 0]) { const m = new THREE.Points(geo, new THREE.ShaderMaterial({ uniforms: { ...U, uPre: { value: pre } }, vertexShader: VERT, fragmentShader: pre ? "void main(){if(length(gl_PointCoord-.5)>.5)discard;gl_FragColor=vec4(.9647,.8314,0.,1.);}" : FRAG, transparent: true, depthWrite: !!pre })); m.frustumCulled = false; m.renderOrder = pre ? 0 : 1; G.add(m) }
     S.add(G); cam.position.set(0, big ? 0.99 : 1.17, 4.5)
     const quiet = still(), touch = coarse(); let raf = 0, last = performance.now(), px = innerWidth / 2, py = innerHeight / 2, y = 0, p = 0
