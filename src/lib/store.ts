@@ -13,8 +13,9 @@ export const FINDS = [
 ] as const
 export type FindId = (typeof FINDS)[number]["id"]
 
-const KEY = "ccc27.finds"
+const KEY = "ccc27.finds.27"
 let found: string[] = []
+try { localStorage.removeItem("ccc27.finds") } catch { /* fine */ } // finds from while the site was being built do not count
 try { found = JSON.parse(localStorage.getItem(KEY) || "[]") } catch { /* storage is blocked: finds last for this visit */ }
 found = found.filter((x) => FINDS.some((f) => f.id === x))
 const subs = new Set<() => void>()
