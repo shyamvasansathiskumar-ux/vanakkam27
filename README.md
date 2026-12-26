@@ -1,15 +1,16 @@
 # Vanakkam 27
 
-The guest website for Code. Create. Connect. '27 at Rajalakshmi Engineering College, Chennai: a welcome page, digital passes for guests and volunteers, the volunteer rota, a hostel guide and a walkable 3D campus map. It builds to one HTML file that makes no network requests.
+The guest website for Code. Create. Connect. '27 at Rajalakshmi Engineering College, Chennai: a welcome page, digital passes for guests and volunteers, a page about the people with a small game for each of them, the volunteer rota, a hostel guide and a campus map in 3D and flat. It builds to one HTML file that makes no network requests.
 
 ## Checking in
 
-Every pass is locked with its owner's code. The code arrives as a QR code or a link (`#/in/CODE`); the page takes it out of the address straight away, opens that one pass, and a wall of switches turns over to spell the guest's name.
+Every pass is locked with its owner's code. The code arrives as a QR code or a link (`#/in/CODE`); the page takes it out of the address straight away, checks in that one person, and a wall of switches turns over to spell the guest's name.
 
 There is no server, so the lock has to be real:
 
 - Each code has 50 random bits. PBKDF2 (SHA-512, 300,000 rounds) stretches it into an AES-256-GCM key and a label. The label finds the lock, the key opens it.
-- Names, photos, clubs, rooms, the day plan and the rota exist in this repository only in encrypted form (`src/data/vault.json`).
+- Names, photos, introductions, contacts, rooms, the day plan and the rota exist in this repository only in encrypted form (`src/data/vault.json`).
+- A code opens its owner's pass, plus what everyone who has checked in shares: the people, the volunteers' tags, the plan and the contacts.
 - The page's content security policy blocks every outside connection.
 
 What it does not do: it cannot tell the office who has checked in, it cannot stop someone passing on their own code, and a code that is replaced still opens the older file kept in the git history. A running clock beside the pass shows that it is live and not a screenshot. The pass is a keepsake, not an ID card.
@@ -24,7 +25,7 @@ What it does not do: it cannot tell the office who has checked in, it cannot sto
     node tools/seal.mjs ../private --new ID       # new code for one person
     node tools/check.mjs ../private               # make sure nothing private can be read here
 
-`private/` sits outside the repository: `people.json`, `codes.json` and `photos/<id>.webp` (520 x 650, background removed). Public words are in `src/data/programme.ts` and `src/data/places.ts`.
+`private/` sits outside the repository: `people.json`, `codes.json` and `photos/<id>.webp` (520 x 650, background removed). Public words are in `src/data/programme.ts`, `src/data/places.ts` and `src/data/rules.ts`. The mascot is modelled in `tools/aadhi.py`.
 
 Add `?at=2027-01-04T12:40` to the address to see the site as it will look at that moment in Chennai.
 
