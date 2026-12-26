@@ -5,7 +5,7 @@ export const FINDS = [
   { id: "ink", name: "Vanakkam", hint: "Welcome page: type a Tamil greeting, or tap through every hello.", got: "Said, and understood. The ink is showing off." },
   { id: "kolam", name: "One line", hint: "Welcome page: tap the kolam until its line closes.", got: "One unbroken line around every dot." },
   { id: "board", name: "Ninety tiles", hint: "Volunteers page: drag across the word CREW and turn over ninety tiles.", got: "Ninety tiles, one at a time. Somebody had to." },
-  { id: "stamp", name: "Checked in", hint: "Enter the code on your card from the help desk.", got: "You are on the list, and the board knows your name." },
+  { id: "stamp", name: "Checked in", hint: "Enter the code on the card we gave you.", got: "You are on the list, and the board knows your name." },
   { id: "pass", name: "The small print", hint: "Passes page: yours has a back.", got: "You read the back. Most people don’t." },
   { id: "swing", name: "Full swing", hint: "Passes page: open yours, drag it to one side and let go.", got: "It swings. It will not fall off." },
   { id: "auto", name: "Three wheels", hint: "Map page: a small autorickshaw drives around the model. Click it.", got: "Caught. He was going the same way anyway." },
@@ -36,3 +36,6 @@ export const isFound = (id: string) => found.includes(id)
 export const onFind = (f: (id: FindId) => void) => { say.add(f); return () => { say.delete(f) } }
 export const useFinds = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f) }, () => found)
 export const allFound = () => found.length >= FINDS.length
+
+/** Where the map should start and end, when another page sends you there. */
+export const trip = { from: "", to: "" }

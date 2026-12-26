@@ -12,11 +12,13 @@ export type Guest = { kind: "guest"; id: string; name: string; call: string; uni
 export type Crew = { kind: "crew"; id: string; name: string; call: string; club: string; dept: string; y: number; d: string[]; photo: string }
 export type Person = Guest | Crew
 export type Shared = { venues: Record<string, Partial<Record<TrackId | "all", Venue[]>>>; days: Day[]; hostel: { wifiName: string; wifiPassword: string }; contacts: [string, string, string][]; temples: [string, string][]; people: Person[]; guests: Guest[]; crew: Crew[] }
-export type Vault = { status: "waiting" | "shut" | "open"; me: Person | null; desk: boolean; shared: Shared | null; since: string }
+/** A hostel room. Only its owner and the desk can read one. */
+export type Room = { no: string; floor: string; at: string; mates: string[] }
+export type Vault = { status: "waiting" | "shut" | "open"; me: Person | null; desk: boolean; lead: TrackId | null; room: Room | null; rooms: Record<string, Room> | null; shared: Shared | null; since: string }
 export type { Uni }
 
-const V = RAW as { salt: string; rounds: number; shared: string; locks: Record<string, string> }
-const KEY = "ccc27.key", IN = "ccc27.since", SHUT: Vault = { status: "shut", me: null, desk: false, shared: null, since: "" }
+const V = RAW as { salt: string; rounds: number; shared: string; rooms: string; locks: Record<string, string> }
+const KEY = "ccc27.key", IN = "ccc27.since", SHUT: Vault = { status: "shut", me: null, desk: false, lead: null, room: null, rooms: null, shared: null, since: "" }
 let now: Vault = { ...SHUT, status: "waiting" }
 const subs = new Set<() => void>()
 const set = (v: Vault) => { now = v; subs.forEach((f) => f()) }
@@ -32,17 +34,21 @@ const read = (k: string) => { try { return localStorage.getItem(k) || "" } catch
 const keep = (k: string, v: string) => { try { v ? localStorage.setItem(k, v) : localStorage.removeItem(k) } catch { /* storage is blocked: the pass opens for this visit only */ } }
 
 async function enter(label: string, raw: Uint8Array<ArrayBuffer>) {
-  const got = await open<{ id: string; common: string }>(raw, V.locks[label])
+  const got = await open<{ id: string; common: string; room?: Room; key?: string; lead?: TrackId }>(raw, V.locks[label])
   const shared = await open<Shared & { bytes: Uint8Array }>(bytes(got.common), V.shared)
   let at = 0
   shared.people = (shared.people as (Person & { size: number })[]).map(({ size, ...x }) => ({ ...x, photo: size ? "data:image/webp;base64," + text(shared.bytes.subarray(at, (at += size))) : "" }) as Person)
   shared.guests = shared.people.filter((x) => x.kind === "guest"); shared.crew = shared.people.filter((x) => x.kind === "crew")
-  const desk = got.id === "desk", me = shared.people.find((x) => x.id === got.id) || null
-  if (!me && !desk) throw new Error("no such person")
+  const desk = got.id === "desk", lead = got.lead || null, me = shared.people.find((x) => x.id === got.id) || null
+  const rooms = got.key ? (await open<{ rooms: Record<string, Room> }>(bytes(got.key), V.rooms)).rooms : null
+  if (!me && !desk && !lead) throw new Error("no such person")
   const since = read(IN) || new Date().toISOString()
   keep(KEY, label + " " + text(raw)); keep(IN, since)
-  set({ status: "open", me, desk, shared, since })
+  set({ status: "open", me, desk, lead, room: got.room || null, rooms, shared, since })
 }
+
+/** The room of this guest, if this phone may know it. */
+export const roomFor = (v: Vault, id: string): Room | null => (v.me?.id === id ? v.room : v.rooms?.[id]) || null
 
 /** What people type: any case, any spacing, and O for 0 or I for 1 when they misread it. */
 export const tidy = (s: string) => s.toUpperCase().replace(/O/g, "0").replace(/[IL]/g, "1").replace(/[^0-9A-Z]/g, "")
