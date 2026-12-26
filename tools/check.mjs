@@ -3,8 +3,9 @@
 import fs from "node:fs"
 import path from "node:path"
 const dir = process.argv[2], P = JSON.parse(fs.readFileSync(path.join(dir, "people.json"))), C = JSON.parse(fs.readFileSync(path.join(dir, "codes.json")))
-const codes = [C.desk, ...Object.values(C.who)], words = new Set([...codes, ...codes.map((c) => c.replace(/-/g, ""))])
+const codes = [C.desk, ...Object.values(C.who), ...Object.values(C.lead || {})], words = new Set([...codes, ...codes.map((c) => c.replace(/-/g, ""))])
 for (const x of [...P.guests, ...P.crew]) { words.add(x.name); words.add(x.id) ; for (const w of x.name.split(" ")) if (w.length > 5) words.add(w) }
+for (const x of P.leads || []) { words.add(x.name); for (const w of x.name.split(" ")) if (w.length > 5) words.add(w) }
 for (const d of P.shared.days) words.add(d.line)
 for (const g of P.guests) if (g.says) for (const v of [g.says.study, g.says.off, g.says.came, g.says.reply]) if (v) words.add(v)
 for (const [, who, no] of P.shared.contacts) { words.add(who); words.add(no); words.add(no.replace(/ /g, "")); words.add(no.replace(/ /g, "").slice(3)) }

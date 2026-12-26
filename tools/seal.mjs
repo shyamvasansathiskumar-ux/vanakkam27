@@ -20,8 +20,11 @@ const everyone = [
   ...people.crew.map((c) => ({ kind: "crew", ...c, photo: photo(c.id) })),
 ]
 if (new Set(everyone.map((x) => x.id)).size !== everyone.length) throw new Error("Two people share an id")
-if (again && !everyone.some((x) => x.id === again)) throw new Error("Nobody has the id " + again)
+if (again && ![...everyone, ...(people.leads || [])].some((x) => x.id === again)) throw new Error("Nobody has the id " + again)
+codes.lead ||= {}
+const leads = people.leads || [] // the people who run the six programmes: a code each, and no name anywhere on the site
 for (const x of everyone) if (!codes.who[x.id] || x.id === again) codes.who[x.id] = make(10)
+for (const x of leads) if (!codes.lead[x.id] || x.id === again) codes.lead[x.id] = make(10)
 
 const salt = Buffer.from(codes.salt, "base64")
 const derive = async (code) => new Uint8Array(await C.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-512", salt, iterations: ROUNDS }, await C.subtle.importKey("raw", enc.encode(code.replace(/-/g, "")), "PBKDF2", false, ["deriveBits"]), 512))
@@ -31,11 +34,16 @@ const lock = async (raw, { photo = Buffer.alloc(0), ...data }) => { // [length][
   const iv = C.getRandomValues(new Uint8Array(12)), key = await C.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt"])
   return b64(Buffer.concat([iv, Buffer.from(await C.subtle.encrypt({ name: "AES-GCM", iv }, key, full))]))
 }
-const common = C.getRandomValues(new Uint8Array(32)), locks = {}
-for (const x of everyone) { const b = await derive(codes.who[x.id]), id = b64(b.slice(32, 48)); locks[id] = await lock(b.slice(0, 32), { id: x.id, common: b64(common) }) }
-{ const b = await derive(codes.desk); locks[b64(b.slice(32, 48))] = await lock(b.slice(0, 32), { id: "desk", common: b64(common) }) }
+const common = C.getRandomValues(new Uint8Array(32)), key = C.getRandomValues(new Uint8Array(32)), locks = {}
+const put = async (code, data) => { const b = await derive(code); locks[b64(b.slice(32, 48))] = await lock(b.slice(0, 32), { ...data, common: b64(common) }) }
+// a hostel room is written in its owner's own lock, and once more in a list only the desk can open. It is not in what people share.
+const roomOf = (g) => g.room && { ...g.room, mates: people.guests.filter((x) => x.id !== g.id && x.room?.no === g.room.no && x.room.at && x.room.at === g.room.at).map((x) => x.name) }
+for (const x of everyone) await put(codes.who[x.id], { id: x.id, room: roomOf(x) })
+for (const x of leads) await put(codes.lead[x.id], { id: "lead", lead: x.t })
+await put(codes.desk, { id: "desk", key: b64(key) })
+const rooms = await lock(key, { rooms: Object.fromEntries(people.guests.map((g) => [g.id, roomOf(g)])) })
 // what everybody who has checked in can see: the people, the rota, the plan, the contacts. Photographs follow in one run.
-const shared = await lock(common, { ...people.shared, people: everyone.map(({ photo, ...x }) => ({ ...x, size: photo.length })), photo: Buffer.concat(everyone.map((x) => x.photo)) })
+const shared = await lock(common, { ...people.shared, people: everyone.map(({ photo, room, ...x }) => ({ ...x, size: photo.length })), photo: Buffer.concat(everyone.map((x) => x.photo)) })
 fs.writeFileSync(codeFile, JSON.stringify(codes, null, 1))
-fs.writeFileSync("src/data/vault.json", JSON.stringify({ salt: codes.salt, rounds: ROUNDS, shared, locks: Object.fromEntries(Object.entries(locks).sort(([a], [b]) => (a < b ? -1 : 1))) }))
-console.log(everyone.length, "locked,", everyone.filter((x) => x.photo.length).length, "with a photo,", Math.round(fs.statSync("src/data/vault.json").size / 1024), "KB")
+fs.writeFileSync("src/data/vault.json", JSON.stringify({ salt: codes.salt, rounds: ROUNDS, shared, rooms, locks: Object.fromEntries(Object.entries(locks).sort(([a], [b]) => (a < b ? -1 : 1))) }))
+console.log(everyone.length, "locked,", leads.length, "programme codes,", everyone.filter((x) => x.photo.length).length, "with a photo,", Math.round(fs.statSync("src/data/vault.json").size / 1024), "KB")
