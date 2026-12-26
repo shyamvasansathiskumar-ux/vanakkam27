@@ -1,0 +1,167 @@
+import { toBlob } from "html-to-image"
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
+import { CLUBS, DEPT, DUTY, UNIS, uniOf } from "../data/places"
+import { OFFICE, TRACKS, TrackId, chennai, dm, track } from "../data/programme"
+import { find } from "../lib/store"
+import { cx, still } from "../lib/util"
+import { Person, leave, useVault } from "../lib/vault"
+import { Foot } from "../parts/Foot"
+import { Pass, Shut } from "../parts/Pass"
+import { CheckInButton } from "../parts/Shell"
+
+const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ł/g, "l")
+
+export function Guests() {
+  const { status, me, desk } = useVault(), [open, setOpen] = useState<Person | null>(null)
+  if (desk) return <Desk all={desk} />
+  const guest = me?.kind === "guest" ? me : null, shut = TRACKS.flatMap((t) => Array.from({ length: t.n - (guest?.t === t.id ? 1 : 0) }, (_, i) => ({ t: t.id, k: t.id + i, o: (i + 0.5) / t.n }))).sort((a, b) => a.o - b.o)
+  return (
+    <div className="guests" data-tone="ink">
+      <section className="g-head">
+        <h1>{me ? (guest ? "This one is yours" : "Your tag") : "Thirty-five passes"}</h1>
+        <p>{me ? (guest ? "It lives here, on your phone. Open it, pull it, turn it over. The other thirty-four belong to other people." : "It lives here, on your phone. Open it, and turn it over for your days.") : "One for each guest, in six designs, and every one of them is locked. Yours opens with the code we sent you."}</p>
+        {status === "shut" && <CheckInButton className="btn btn-y">Enter my code</CheckInButton>}
+        {me && <button type="button" className="quiet" onClick={() => leave()}>Not {me.call}? Check out of this phone</button>}
+      </section>
+      <ul className="wall">
+        {me && <Peg g={me} open={() => setOpen(me)} />}
+        {(!me || guest) && status !== "waiting" && shut.map((x) => <li key={x.k}>{me ? <Shut t={x.t} /> : <CheckInButton className="peg"><Shut t={x.t} /></CheckInButton>}</li>)}
+      </ul>
+      <Foot sign={me ? "Glad you|are here" : "Glad you|are coming"} />
+      {open && <Lanyard g={open} close={() => setOpen(null)} />}
+    </div>
+  )
+}
+
+/** The office's view: every pass and every tag, with a search. */
+function Desk({ all }: { all: Person[] }) {
+  const [q, setQ] = useState(""), [t, setT] = useState<TrackId | "crew" | "">(""), [open, setOpen] = useState<Person | null>(null)
+  const list = useMemo(() => all.filter((g) => (!t || (g.kind === "crew" ? t === "crew" : t === g.t)) && (!q.trim() || plain((g.kind === "crew" ? [g.name, CLUBS[g.club], DEPT[g.dept]] : [g.name, uniOf(g)?.name, uniOf(g)?.city, uniOf(g)?.country, track(g.t).name]).join(" ")).includes(plain(q.trim())))), [all, q, t])
+  const step = (d: number) => open && setOpen(list[(list.indexOf(open) + d + list.length) % list.length] || open)
+  return (
+    <div className="guests" data-tone="ink">
+      <section className="g-head">
+        <h1>The desk</h1>
+        <p>Thirty-five passes and thirty-four tags. Only this device can see them all.</p>
+        <button type="button" className="quiet" onClick={() => leave()}>Check out of this device</button>
+        <div className="g-tools">
+          <label className="search"><span className="vh">Search by name, university, club or country</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, university, club or country" autoComplete="off" /></label>
+          <div className="g-tracks" role="group" aria-label="Show">{[...TRACKS.map((x) => [x.id, x.short] as const), ["crew", "Volunteers"] as const].map(([id, n]) => <button key={id} type="button" aria-pressed={t === id} onClick={() => setT(t === id ? "" : id)}><span className="sw" data-on={t === id ? "1" : "0"}><i /></span>{n}</button>)}</div>
+        </div>
+      </section>
+      {list.length ? <ul className="wall">{list.map((g) => <Peg key={g.id} g={g} open={() => setOpen(g)} />)}</ul>
+        : <p className="none">Nobody by that name on this list. Try a shorter spelling, or a country: {[...new Set(Object.values(UNIS).map((u) => u.country))].join(", ")}.</p>}
+      <Foot sign="Glad they|are here" />
+      {open && <Lanyard g={open} close={() => setOpen(null)} step={step} />}
+    </div>
+  )
+}
+
+function Peg({ g, open }: { g: Person; open: () => void }) {
+  const ref = useRef<HTMLButtonElement>(null)
+  const tilt = (e: React.PointerEvent) => {
+    if (e.pointerType === "touch" || still()) return
+    const r = ref.current!.getBoundingClientRect(), s = ref.current!.style
+    s.setProperty("--ry", ((e.clientX - r.left) / r.width - 0.5) * 16 + "deg"); s.setProperty("--rx", -((e.clientY - r.top) / r.height - 0.5) * 12 + "deg")
+  }
+  const flat = () => { const s = ref.current!.style; s.setProperty("--ry", "0deg"); s.setProperty("--rx", "0deg") }
+  return <li><button ref={ref} type="button" className="peg" onPointerMove={tilt} onPointerLeave={flat} onClick={open} aria-label={`${g.name}. Open the ${g.kind === "crew" ? "tag" : "pass"}`}><Pass g={g} /></button></li>
+}
+
+/** The pass on its lanyard: a damped pendulum you can pull, and a card you can turn. */
+function Lanyard({ g, close, step }: { g: Person; close: () => void; step?: (d: number) => void }) {
+  const rig = useRef<HTMLDivElement>(null), front = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null)
+  const [back, setBack] = useState(false), [busy, setBusy] = useState("")
+  const sim = useRef({ a: 0, v: 0, y: 0, vy: 0, grab: null as null | { x: number; y: number; a: number }, moved: 0 })
+  useEffect(() => { setBack(false); setBusy(""); const s = sim.current; if (!still()) { s.v = 2 * (g.id.length % 2 ? -1 : 1); s.y = -0.5; s.vy = 0 } }, [g])
+  useEffect(() => { const b = document.activeElement as HTMLElement; box.current!.focus(); document.documentElement.style.overflow = "hidden"; return () => { document.documentElement.style.overflow = ""; b?.focus?.() } }, [])
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => { if (e.key === "Escape") close(); if (e.key === "ArrowRight") step?.(1); if (e.key === "ArrowLeft") step?.(-1) }
+    addEventListener("keydown", k); return () => removeEventListener("keydown", k)
+  })
+  useLayoutEffect(() => {
+    let raf = 0, last = performance.now()
+    const s = sim.current, aim = (e: { clientX: number; clientY: number }) => Math.atan2(innerWidth / 2 - e.clientX, Math.max(300, e.clientY + 60))
+    const f = (n: number) => {
+      raf = requestAnimationFrame(f)
+      const dt = Math.max(0, Math.min(0.03, (n - last) / 1000)); last = n
+      if (!s.grab) { s.v += (-26 * Math.sin(s.a) - 1.5 * s.v) * dt; s.a += s.v * dt }
+      s.vy += (-90 * s.y - 13 * s.vy) * dt; s.y += s.vy * dt
+      rig.current!.style.transform = `translateY(${(s.y * 100).toFixed(2)}vh) rotate(${((s.a * 180) / Math.PI).toFixed(3)}deg)`
+    }
+    raf = requestAnimationFrame(f)
+    const mv = (e: PointerEvent) => {
+      if (!s.grab) return
+      const t = Math.max(-0.9, Math.min(0.9, aim(e) - s.grab.a))
+      s.v = (t - s.a) * 22; s.a = t; s.moved += Math.abs(e.clientX - s.grab.x) + Math.abs(e.clientY - s.grab.y); s.grab.x = e.clientX; s.grab.y = e.clientY
+    }
+    const up = () => { if (s.grab && Math.abs(s.a) > 0.3) find("swing"); s.grab = null }
+    addEventListener("pointermove", mv); addEventListener("pointerup", up); addEventListener("pointercancel", up)
+    return () => { cancelAnimationFrame(raf); removeEventListener("pointermove", mv); removeEventListener("pointerup", up); removeEventListener("pointercancel", up) }
+  }, [])
+  const grab = (e: React.PointerEvent) => { const s = sim.current; s.moved = 0; s.grab = { x: e.clientX, y: e.clientY, a: Math.atan2(innerWidth / 2 - e.clientX, Math.max(300, e.clientY + 60)) - s.a } }
+  const turn = () => { if (!back) find("pass"); setBack(!back) }
+  const save = async () => {
+    setBusy("Preparing the image")
+    try {
+      const b = await toBlob(front.current!.firstElementChild as HTMLElement, { pixelRatio: 3 })
+      if (!b) throw new Error("empty")
+      const f = new File([b], `CCC27 ${g.name.replace(/[^\p{L} ]/gu, "")}.png`, { type: "image/png" })
+      if (/Mobi|Android/i.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] })
+      else { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
+      setBusy("Image ready")
+    } catch (e) { setBusy((e as Error)?.name === "AbortError" ? "" : "That did not work in this browser. A screenshot will do.") }
+  }
+  return (
+    <div ref={box} className="hang" role="dialog" aria-modal="true" aria-label={"Pass for " + g.name} tabIndex={-1}>
+      <div className="hang-bg" onClick={close} />
+      <div ref={rig} className="rig">
+        <div className="strap" aria-hidden="true"><i /><i /></div><div className="clip" aria-hidden="true" />
+        <div className="turn-wrap"><div className={cx("turn", back && "is-back")} onPointerDown={grab} onClick={() => { if (sim.current.moved < 12) turn() }}>
+          <div ref={front} className="side" aria-hidden={back}><Pass g={g} /></div>
+          <div className="side side-b" aria-hidden={!back}>
+            <Back g={g} />
+          </div>
+        </div></div>
+      </div>
+      <div className="hang-tools">
+        {busy && <p role="status">{busy}</p>}
+        <Live g={g} />
+        {step && <button type="button" className="pill" onClick={() => step(-1)}>Previous</button>}
+        <button type="button" className="pill is-main" onClick={turn}>Turn over</button>
+        <button type="button" className="pill" onClick={save}>Save a picture</button>
+        {step && <button type="button" className="pill" onClick={() => step(1)}>Next</button>}
+        <button type="button" className="pill" onClick={close}>Close</button>
+      </div>
+    </div>
+  )
+}
+
+/** A clock that runs. A screenshot of somebody's pass has a clock that stopped. */
+function Live({ g }: { g: Person }) {
+  const [n, set] = useState(chennai)
+  useEffect(() => { const i = setInterval(() => set(chennai()), 250); return () => clearInterval(i) }, [])
+  const two = (v: number) => String(v).padStart(2, "0")
+  return <p className="live"><span className="sw" data-odd={n.sec % 2 ? "" : undefined} aria-hidden="true"><i /></span>{g.kind === "crew" ? "Volunteer" : "Checked in"}, live at <b>{two(Math.floor(n.min / 60))}:{two(n.min % 60)}:{two(n.sec)}</b></p>
+}
+
+function Back({ g }: { g: Person }) {
+  const { shared } = useVault()
+  if (g.kind === "crew") return (
+    <div className="pass pass-back">
+      <p className="b-hello">{g.call}’s days</p>
+      <table><caption className="vh">Which group you are with</caption><tbody>{DUTY.map((d, i) => <tr key={d} className={cx(!g.d[i] && "is-off")}><th scope="row">{dm(d)}</th><td>{!g.d[i] ? "Off" : g.d[i] === "S" ? "Standby" : TRACKS.find((t) => t.rota === g.d[i])?.name}</td></tr>)}</tbody></table>
+      <p className="b-lost">Emergency: 112. Everything else: {OFFICE}</p>
+    </div>
+  )
+  const u = uniOf(g), days = Object.entries(shared?.venues || {}).map(([d, v]) => [d, v[g.t] || v.all || []] as const)
+  return (
+    <div className="pass pass-back">
+      <p className="b-hello" lang="mul">{u?.hello || "Welcome"}</p>
+      <p className="b-tamil"><span lang="ta">நல்வரவு</span>, {g.call}</p>
+      <p className="b-t">{track(g.t).name}</p>
+      <table><caption className="vh">Where you work</caption><tbody>{days.map(([d, v]) => <tr key={d}><th scope="row">{dm(d)}</th><td>{v.length ? v.map((x) => x.room.replace("Industrial Automation Lab", "Automation Lab").replace(", Academic Block ground floor", "")).join("; ") : "To be announced"}</td></tr>)}</tbody></table>
+      <p className="b-lost">A keepsake, not an ID card and not an entry permit.</p>
+    </div>
+  )
+}
