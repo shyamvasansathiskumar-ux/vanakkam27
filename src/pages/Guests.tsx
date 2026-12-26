@@ -4,29 +4,32 @@ import { CLUBS, DEPT, DUTY, UNIS, uniOf } from "../data/places"
 import { OFFICE, TRACKS, TrackId, chennai, dm, track } from "../data/programme"
 import { find } from "../lib/store"
 import { cx, still } from "../lib/util"
-import { Crew, Person, leave, useVault } from "../lib/vault"
+import { Crew, Person, leave, roomFor, useVault } from "../lib/vault"
 import { Foot } from "../parts/Foot"
 import { Pass, Shut } from "../parts/Pass"
 import { CheckInButton, Link } from "../parts/Shell"
+import { Programme } from "./Programme"
 
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ł/g, "l")
 
 export function Guests() {
-  const { status, me, desk, shared } = useVault(), [open, setOpen] = useState<Person | null>(null)
+  const { status, me, desk, lead, room, shared } = useVault(), [open, setOpen] = useState<Person | null>(null)
   if (desk && shared) return <Desk all={shared.people} />
+  if (lead) return <Programme />
   const shut = TRACKS.flatMap((t) => Array.from({ length: t.n }, (_, i) => ({ t: t.id, k: t.id + i, o: (i + 0.5) / t.n }))).sort((a, b) => a.o - b.o)
   return (
     <div className="guests" data-tone="ink">
       <section className="g-head">
         <h1>{me ? (me.kind === "guest" ? "This one is yours" : "Your tag") : "Thirty-five passes"}</h1>
-        <p>{me ? (me.kind === "guest" ? "It lives here, on your phone. Open it, pull it, turn it over for your rooms." : "It lives here, on your phone. Open it, and turn it over for your days. The rest of the team is below.") : "One for each guest, in six designs, and every one of them is locked. Yours opens with the code on your card."}</p>
+        <p>{me ? (me.kind === "guest" ? "It lives here, on your phone. Open it, pull it, turn it over for your room and your timetable." : "It lives here, on your phone. Open it, and turn it over for your days. The rest of the team is below.") : "One for each guest, in six designs, and every one of them is locked. Yours opens with the code on your card."}</p>
         {status === "shut" && <CheckInButton className="btn btn-y">Enter my code</CheckInButton>}
       </section>
       {me ? <div className="g-mine"><ul className="wall"><Peg g={me} open={() => setOpen(me)} /></ul>
         <div className="g-next">
           <Link to="people">Meet the others<span>Who they are, and something to play with</span></Link>
           <Link to="volunteers">Meet the team<span>All thirty-four volunteers and their tags</span></Link>
-          <Link to="map">Find your room<span>Walking routes from your hostel</span></Link>
+          {room && <Link to="hostel">Find your room<span>{room.no}{room.floor && ", " + room.floor}. Only you can see this</span></Link>}
+          <Link to="map">{me.kind === "guest" ? "Find your class" : "Find your way"}<span>Where to be each day, and how to walk there</span></Link>
           <button type="button" className="quiet" onClick={() => leave()}>Not {me.call}? Check out of this phone</button>
         </div></div>
         : <ul className="wall">{status !== "waiting" && shut.map((x) => <li key={x.k}><CheckInButton className="peg"><Shut t={x.t} /></CheckInButton></li>)}</ul>}
@@ -50,17 +53,17 @@ export function CrewWall({ crew }: { crew: Crew[] }) {
 
 /** The office's view: every pass and every tag, with a search. */
 function Desk({ all }: { all: Person[] }) {
-  const [q, setQ] = useState(""), [t, setT] = useState<TrackId | "crew" | "">(""), [open, setOpen] = useState<Person | null>(null)
-  const list = useMemo(() => all.filter((g) => (!t || (g.kind === "crew" ? t === "crew" : t === g.t)) && (!q.trim() || plain((g.kind === "crew" ? [g.name, CLUBS[g.club], DEPT[g.dept]] : [g.name, uniOf(g)?.name, uniOf(g)?.city, uniOf(g)?.country, track(g.t).name]).join(" ")).includes(plain(q.trim())))), [all, q, t])
+  const { rooms } = useVault(), [q, setQ] = useState(""), [t, setT] = useState<TrackId | "crew" | "">(""), [open, setOpen] = useState<Person | null>(null)
+  const list = useMemo(() => all.filter((g) => (!t || (g.kind === "crew" ? t === "crew" : t === g.t)) && (!q.trim() || plain((g.kind === "crew" ? [g.name, CLUBS[g.club], DEPT[g.dept]] : [g.name, uniOf(g)?.name, uniOf(g)?.city, uniOf(g)?.country, track(g.t).name, rooms?.[g.id]?.no, rooms?.[g.id]?.floor]).join(" ")).includes(plain(q.trim())))), [all, rooms, q, t])
   const step = (d: number) => open && setOpen(list[(list.indexOf(open) + d + list.length) % list.length] || open)
   return (
     <div className="guests" data-tone="ink">
       <section className="g-head">
         <h1>The desk</h1>
-        <p>Thirty-five passes and thirty-four tags. Only this device can see them all.</p>
+        <p>Thirty-five passes and thirty-four tags, with every guest’s room. Only this device can see them all. The list of rooms is on the <Link to="hostel">hostel page</Link>.</p>
         <button type="button" className="quiet" onClick={() => leave()}>Check out of this device</button>
         <div className="g-tools">
-          <label className="search"><span className="vh">Search by name, university, club or country</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, university, club or country" autoComplete="off" /></label>
+          <label className="search"><span className="vh">Search by name, room, university, club or country</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, room, university or country" autoComplete="off" /></label>
           <div className="g-tracks" role="group" aria-label="Show">{[...TRACKS.map((x) => [x.id, x.short] as const), ["crew", "Volunteers"] as const].map(([id, n]) => <button key={id} type="button" aria-pressed={t === id} onClick={() => setT(t === id ? "" : id)}><span className="sw" data-on={t === id ? "1" : "0"}><i /></span>{n}</button>)}</div>
         </div>
       </section>
@@ -72,7 +75,7 @@ function Desk({ all }: { all: Person[] }) {
   )
 }
 
-function Peg({ g, open }: { g: Person; open: () => void }) {
+export function Peg({ g, open }: { g: Person; open: () => void }) {
   const ref = useRef<HTMLButtonElement>(null)
   const tilt = (e: React.PointerEvent) => {
     if (e.pointerType === "touch" || still()) return
@@ -84,10 +87,10 @@ function Peg({ g, open }: { g: Person; open: () => void }) {
 }
 
 /** The pass on its lanyard: a damped pendulum you can pull, and a card you can turn. */
-function Lanyard({ g, close, step }: { g: Person; close: () => void; step?: (d: number) => void }) {
+export function Lanyard({ g, close, step }: { g: Person; close: () => void; step?: (d: number) => void }) {
   const { me, desk } = useVault(), mine = desk || me?.id === g.id
   const rig = useRef<HTMLDivElement>(null), front = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null)
-  const [back, setBack] = useState(false), [busy, setBusy] = useState("")
+  const [back, setBack] = useState(false), [busy, setBusy] = useState(""), [bare, setBare] = useState(false)
   const sim = useRef({ a: 0, v: 0, y: 0, vy: 0, grab: null as null | { x: number; y: number; a: number }, moved: 0 })
   useEffect(() => { setBack(false); setBusy(""); const s = sim.current; if (!still()) { s.v = 2 * (g.id.length % 2 ? -1 : 1); s.y = -0.5; s.vy = 0 } }, [g])
   useEffect(() => { const b = document.activeElement as HTMLElement; box.current!.focus(); document.documentElement.style.overflow = "hidden"; return () => { document.documentElement.style.overflow = ""; b?.focus?.() } }, [])
@@ -118,7 +121,8 @@ function Lanyard({ g, close, step }: { g: Person; close: () => void; step?: (d: 
   const grab = (e: React.PointerEvent) => { const s = sim.current; s.moved = 0; s.grab = { x: e.clientX, y: e.clientY, a: Math.atan2(innerWidth / 2 - e.clientX, Math.max(300, e.clientY + 60)) - s.a } }
   const turn = () => { if (!back && mine) find("pass"); setBack(!back) }
   const save = async () => {
-    setBusy("Preparing the image")
+    setBusy("Preparing the image"); setBare(true) // the room number stays off the picture
+    await new Promise((r) => setTimeout(r, 80))
     try {
       const b = await toBlob(front.current!.firstElementChild as HTMLElement, { pixelRatio: 3 })
       if (!b) throw new Error("empty")
@@ -126,7 +130,8 @@ function Lanyard({ g, close, step }: { g: Person; close: () => void; step?: (d: 
       if (/Mobi|Android/i.test(navigator.userAgent) && navigator.canShare?.({ files: [f] })) await navigator.share({ files: [f] })
       else { const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000) }
       setBusy("Image ready")
-    } catch (e) { setBusy((e as Error)?.name === "AbortError" ? "" : "That did not work in this browser. A screenshot will do.") }
+    } catch (e) { setBusy((e as Error)?.name === "AbortError" ? "" : "That did not work in this browser. A screenshot will do, but it will show your room.") }
+    setBare(false)
   }
   return (
     <div ref={box} className="hang" role="dialog" aria-modal="true" aria-label={"Pass for " + g.name} tabIndex={-1}>
@@ -134,7 +139,7 @@ function Lanyard({ g, close, step }: { g: Person; close: () => void; step?: (d: 
       <div ref={rig} className="rig">
         <div className="strap" aria-hidden="true"><i /><i /></div><div className="clip" aria-hidden="true" />
         <div className="turn-wrap"><div className={cx("turn", back && "is-back")} onPointerDown={grab} onClick={() => { if (sim.current.moved < 12) turn() }}>
-          <div ref={front} className="side" aria-hidden={back}><Pass g={g} /></div>
+          <div ref={front} className="side" aria-hidden={back}><Pass g={g} bare={bare} /></div>
           <div className="side side-b" aria-hidden={!back}>
             <Back g={g} />
           </div>
@@ -162,22 +167,23 @@ function Live({ g }: { g: Person }) {
 }
 
 function Back({ g }: { g: Person }) {
-  const { shared } = useVault()
+  const v = useVault(), { shared } = v, room = roomFor(v, g.id)
   if (g.kind === "crew") return (
     <div className="pass pass-back">
       <p className="b-hello">{g.call}’s days</p>
-      <table><caption className="vh">Which group you are with</caption><tbody>{DUTY.map((d, i) => <tr key={d} className={cx(!g.d[i] && "is-off")}><th scope="row">{dm(d)}</th><td>{!g.d[i] ? "Off" : g.d[i] === "S" ? "Standby" : TRACKS.find((t) => t.rota === g.d[i])?.name}</td></tr>)}</tbody></table>
+      <table><caption className="vh">Which group you are with</caption><tbody>{DUTY.map((d, i) => <tr key={d} className={cx(!g.d[i] && "is-off")}><th scope="row">{dm(d)}</th><td>{!g.d[i] ? "Off" : g.d[i] === "S" ? "Standby" : g.d[i] === "HD" ? "Help desk" : TRACKS.find((t) => t.rota === g.d[i])?.name}</td></tr>)}</tbody></table>
       <p className="b-lost">Questions: {OFFICE}</p>
     </div>
   )
   const u = uniOf(g), days = Object.entries(shared?.venues || {}).map(([d, v]) => [d, v[g.t] || v.all || []] as const)
   return (
     <div className="pass pass-back">
-      <p className="b-hello" lang="mul">{u?.hello || "Welcome"}</p>
+      <p className="b-hello" lang="mul" style={(u?.hello.length || 0) > 11 ? { fontSize: "10cqw" } : undefined}>{u?.hello || "Welcome"}</p>
       <p className="b-tamil"><span lang="ta">நல்வரவு</span>, {g.call}</p>
+      {room && <p className="b-room"><b>{room.no}</b>{room.floor && <span>{room.floor}</span>}</p>}
       <p className="b-t">{track(g.t).name}</p>
       <table><caption className="vh">Where you work</caption><tbody>{days.map(([d, v]) => <tr key={d}><th scope="row">{dm(d)}</th><td>{v.length ? v.map((x) => x.room.replace("Industrial Automation Lab", "Automation Lab").replace(", Academic Block ground floor", "")).join("; ") : "To be announced"}</td></tr>)}</tbody></table>
-      <p className="b-lost">A keepsake. Wear the identity card the college gave you.</p>
+      <p className="b-lost">A keepsake. Wear the identity card the college gave you.{room && " Your room is left out of the picture you save."}</p>
     </div>
   )
 }

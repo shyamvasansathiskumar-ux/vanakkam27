@@ -88,7 +88,7 @@ function Rest({ people }: { people: Guest[] }) {
   return (
     <section className="pe-rest" data-tone="ink">
       <h2 className="h">{people.length} of you are still a mystery</h2>
-      <p>We have your names and no stories. Turn a tag for a question, then find that person and ask it. If one of these is you, tell the help desk your three things, or write to <a href={"mailto:" + OFFICE}>{OFFICE}</a>, and you get a page of your own.</p>
+      <p>We have your names and no stories. Turn a tag for a question, then find that person and ask it. If one of these is you, tell any volunteer your three things, or write to <a href={"mailto:" + OFFICE}>{OFFICE}</a>, and you get a page of your own.</p>
       <ul>{order.map(({ g, q }) => <li key={g.id}><button type="button" className={cx("flip", open.has(g.id) && "is-back")} aria-label={open.has(g.id) ? `${g.name}. Ask: ${q}` : `${g.name}. Turn for a question`} onClick={() => setOpen((s) => { const n = new Set(s); n.has(g.id) ? n.delete(g.id) : n.add(g.id); return n })}>
         <span className="side"><Pass g={g} /></span><span className="side side-b"><span className="pass pass-ask"><small>Ask {g.call}{uniOf(g) ? `, from ${uniOf(g)!.city}` : ""}</small><b>{q}</b></span></span>
       </button></li>)}</ul>

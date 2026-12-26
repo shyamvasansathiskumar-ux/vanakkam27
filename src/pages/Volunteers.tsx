@@ -32,7 +32,7 @@ function Rota({ crew }: { crew: Shared["crew"] }) {
   const [i, setI] = useState(() => { const now = chennai().date, k = DUTY.findIndex((d) => d >= now); return now < DUTY[0] ? 1 : k < 0 ? DUTY.length - 1 : k })
   const { me } = useVault(), [who, setWho] = useState(me?.kind === "crew" ? me.name : "")
   const teams = useMemo(() => TRACKS.map((t) => ({ t, p: CREW.filter((c) => c.d[i] === t.rota) })), [i])
-  const spare = CREW.filter((c) => c.d[i] === "S"), total = teams.reduce((a, x) => a + x.p.length, 0)
+  const spare = CREW.filter((c) => c.d[i] === "S"), desk = CREW.filter((c) => c.d[i] === "HD"), total = teams.reduce((a, x) => a + x.p.length, desk.length)
   const list = useRef<HTMLUListElement>(null), cur = useRef<number[]>([])
   useScroll((vh, dt) => {
     const b = list.current!.getBoundingClientRect()
@@ -55,6 +55,7 @@ function Rota({ crew }: { crew: Shared["crew"] }) {
           <div key={t.id} className={cx("team", !p.length && "is-off")}><h3>{t.short}<span>{p.length || ""}</span></h3>
             {p.length ? <ul>{p.map((c, k) => <li key={c.n} style={{ animationDelay: k * 40 + "ms" }}><button type="button" onClick={() => jump(c.n)}>{c.n}</button></li>)}</ul> : <p>Looked after by the other teams on this day.</p>}
           </div>))}</div>
+        {desk.length > 0 && <p className="c-spare c-desk"><b>At the help desk:</b> {desk.map((c) => c.n).join(" and ")}.</p>}
         {spare.length > 0 && <p className="c-spare"><b>On standby:</b> {spare.map((c) => c.n).join(", ")}.</p>}
       </section>
       <section className="c-all" data-tone="paper">
@@ -66,7 +67,7 @@ function Rota({ crew }: { crew: Shared["crew"] }) {
               <span className="c-name"><b>{c.n}</b><span>{DEPT[c.dept] || c.dept}, {YEAR[c.y].toLowerCase()} year</span></span>
               <span className="c-sws" role="img" aria-label={c.d.filter((x) => x && x !== "S").length + " days on duty"}>{c.d.map((x, d) => <span key={d} className="sw" data-on={x === "S" ? "s" : x ? "1" : "0"} style={{ "--d": d } as CSSProperties}><i /></span>)}</span>
             </button>
-            {who === c.n && <p className="c-more">{c.d.map((x, d) => x && x !== "S" ? <span key={d}>{dm(DUTY[d])} <b>{TRACKS.find((t) => t.rota === x)!.short}</b></span> : null)}</p>}
+            {who === c.n && <p className="c-more">{c.d.map((x, d) => x && x !== "S" ? <span key={d}>{dm(DUTY[d])} <b>{TRACKS.find((t) => t.rota === x)?.short || "Help desk"}</b></span> : null)}</p>}
           </li>))}</ul>
       </section>
     </>

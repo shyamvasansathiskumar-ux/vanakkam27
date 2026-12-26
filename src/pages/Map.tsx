@@ -3,7 +3,7 @@ import * as THREE from "three"
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import raw from "../data/campus.json"
 import { TRACKS, TrackId, Venue, chennai, dm, dow } from "../data/programme"
-import { find } from "../lib/store"
+import { find, trip } from "../lib/store"
 import { clamp01, damp, easeInOut3, still } from "../lib/util"
 import { useVault } from "../lib/vault"
 import { CheckInButton, useNav } from "../parts/Shell"
@@ -164,10 +164,11 @@ function makeScene(host: HTMLElement, cv: HTMLCanvasElement, tags: HTMLElement, 
 }
 
 export function MapPage() {
-  const { shared, me } = useVault(), { go: turnTo } = useNav(), VENUES = shared?.venues || {}, days = Object.keys(VENUES)
+  const { shared, me, lead, room } = useVault(), { go: turnTo } = useNav(), VENUES = shared?.venues || {}, days = Object.keys(VENUES)
   const [t, setT] = useState<TrackId>("ct"), [picked, setDay] = useState(""), day = picked || days.find((d) => d >= chennai().date) || days[days.length - 1] || ""
-  useEffect(() => { if (me?.kind === "guest") setT(me.t) }, [me])
-  const [flatMap, setFlat] = useState(false), [start, setStart] = useState<string>("boys-hostel"), [to, setTo] = useState<string | null>(null), [seen, setSeen] = useState<string | null>(null), [fail, setFail] = useState(false)
+  useEffect(() => { if (me?.kind === "guest") setT(me.t); else if (lead) setT(lead) }, [me, lead])
+  useEffect(() => () => { trip.from = trip.to = "" }, [])
+  const [flatMap, setFlat] = useState(false), [start, setStart] = useState<string>(trip.from || (room?.at === "boys-hostel" ? "boys-hostel" : "main-gate")), [to, setTo] = useState<string | null>(trip.to || null), [seen, setSeen] = useState<string | null>(null), [fail, setFail] = useState(false)
   const host = useRef<HTMLDivElement>(null), cv = useRef<HTMLCanvasElement>(null), tags = useRef<HTMLDivElement>(null), api = useRef<ReturnType<typeof makeScene> | null>(null)
   const rooms: Venue[] = useMemo(() => [...(VENUES[day]?.all || []), ...(VENUES[day]?.[t] || [])], [shared, day, t])
   const target = to || rooms.find((r) => r.at)?.at || (shared ? null : "a-block")

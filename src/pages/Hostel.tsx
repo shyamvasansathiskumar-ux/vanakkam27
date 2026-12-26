@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from "react"
 import { MEALS, OFFICE, chennai } from "../data/programme"
 import { DONTS, DOS } from "../data/rules"
 import { layoutLine } from "../lib/pixel"
+import { trip } from "../lib/store"
 import { cx, rand } from "../lib/util"
 import { useVault } from "../lib/vault"
 import { Foot } from "../parts/Foot"
-import { CheckInButton, Link } from "../parts/Shell"
+import { CheckInButton, Link, useNav } from "../parts/Shell"
 
 /** Stars behind the heading. They show in the night colours. */
 function Ceiling({ dark }: { dark: boolean }) {
@@ -134,6 +135,36 @@ function Rules() {
   )
 }
 
+/** Your own room, for you. The whole list, for the desk. Nothing at all for anyone else. */
+function YourRoom() {
+  const { me, room, rooms, shared } = useVault(), { go } = useNav()
+  if (rooms && shared) {
+    const by = new Map<string, { no: string; floor: string; at: string; who: string[] }>()
+    for (const g of shared.guests) { const r = rooms[g.id]; if (!r) continue; const k = r.at + r.no + (r.at ? "" : g.id), o = by.get(k) || { ...r, who: [] as string[] }; o.who.push(g.name); by.set(k, o) }
+    const list = [...by.values()].sort((a, b) => a.at.localeCompare(b.at) || a.no.localeCompare(b.no, "en", { numeric: true }))
+    return (
+      <section className="keys">
+        <h2 className="h">Everyone’s rooms</h2>
+        <p>For the help desk only. Guests see their own room and nobody else’s. Say a room number quietly, and only to the person who sleeps in it.</p>
+        {[["boys-hostel", "Men’s hostel"], ["ladies", "Ladies’ hostels"], ["", "Guest rooms"]].map(([at, n]) => <div key={n}><h3>{n}</h3><ul>{list.filter((r) => r.at === at).map((r) => <li key={r.no + r.who[0]}><b>{r.no}</b><span>{r.floor}</span><p>{r.who.join(", ")}</p></li>)}</ul></div>)}
+      </section>
+    )
+  }
+  if (me?.kind !== "guest" || !room) return null
+  const num = room.no.replace(/^Room /, "")
+  return (
+    <section className="yours">
+      <svg viewBox="0 0 200 280" aria-hidden="true"><rect className="d-wall" x="4" y="4" width="192" height="276" rx="10" /><rect className="d-leaf" x="24" y="24" width="152" height="256" rx="4" /><rect className="d-plate" x="50" y="58" width="100" height="56" rx="8" /><text x="100" y={num.length > 4 ? 94 : 100} textAnchor="middle" style={{ fontSize: num.length > 4 ? 19 : 42 }}>{num}</text><circle className="d-knob" cx="156" cy="164" r="7" /><path className="d-key" d="M156 164v26m-7 0h14v26h-14z" /></svg>
+      <div>
+        <h2 className="h">{room.no}{room.floor && ", " + room.floor}</h2>
+        <p>{room.mates.length ? <>You share with {room.mates.length > 1 ? room.mates.slice(0, -1).join(", ") + " and " + room.mates[room.mates.length - 1] : room.mates[0]}. </> : null}{room.at === "boys-hostel" ? "It is in the men’s hostel, at the south end of the campus." : room.at === "ladies" ? "There is more than one ladies’ hostel here. A volunteer will walk you to the right one on your first day." : "A volunteer will walk you there on your first day."}</p>
+        <p>Only you and the help desk can see this. Do not post it, and do not read it out in a crowd.</p>
+        {room.at === "boys-hostel" && <button type="button" className="btn" onClick={(e) => { trip.from = "main-gate"; trip.to = "boys-hostel"; go("map", { x: e.clientX || innerWidth / 2, y: e.clientY || innerHeight / 2 }) }}>Walk there from the main gate</button>}
+      </div>
+    </section>
+  )
+}
+
 export function Hostel() {
   const [dark, setDark] = useState(false), { shared } = useVault()
   const flip = () => setDark(!dark)
@@ -147,6 +178,7 @@ export function Hostel() {
         </div>
         <button type="button" className="big-sw" role="switch" aria-checked={!dark} aria-label="Day or night colours for this page" onClick={flip}><i /></button>
       </section>
+      <YourRoom />
       <MealClock />
       <Wifi />
       <section className="land">
@@ -155,7 +187,7 @@ export function Hostel() {
           <div><dt>Show your passport and visa once</dt><dd>The hostel has to report every foreign guest’s stay within 24 hours of arrival. It takes a minute. After that, lock the originals away and carry copies.</dd></div>
           <div><dt>Drink filtered or bottled water</dt><dd>Never from the tap. Take a bottle on every outing.</dd></div>
           <div><dt>Dress for 21 to 30 degrees</dt><dd>Winter in Chennai is a warm day and a mild night, with the odd shower. Cotton, a hat, sleeves for the bus, and shoes that come off easily.</dd></div>
-          <div><dt>Lost, or just unsure?</dt><dd>Two volunteers sit at the help desk. Any volunteer will do, though: that is what the tags are for.</dd></div>
+          <div><dt>Lost, or just unsure?</dt><dd>Two volunteers sit at the help desk on 28 and 29 December. After that, ask any volunteer: that is what the tags are for.</dd></div>
         </dl>
       </section>
       <Rules />
