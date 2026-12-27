@@ -8,7 +8,7 @@ type Pt = { x: number; y: number }
 type Draw = (g: CanvasRenderingContext2D, w: number, h: number, dt: number, t: number) => void
 
 /** A canvas that draws itself while it is on screen and hands back the pointer in its own pixels. */
-function Pad({ draw, down, move, up, label, hint }: { draw: Draw; down?: (p: Pt, w: number, h: number) => void; move?: (p: Pt, held: boolean, w: number, h: number) => void; up?: () => void; label: string; hint?: ReactNode }) {
+export function Pad({ draw, down, move, up, label, hint }: { draw: Draw; down?: (p: Pt, w: number, h: number) => void; move?: (p: Pt, held: boolean, w: number, h: number) => void; up?: () => void; label: string; hint?: ReactNode }) {
   const ref = useRef<HTMLCanvasElement>(null), f = useRef({ draw, down, move, up }); f.current = { draw, down, move, up }
   useLayoutEffect(() => {
     const c = ref.current!, g = c.getContext("2d")!; let raf = 0, last = performance.now(), on = false, w = 1, h = 1, held = false
@@ -25,8 +25,8 @@ function Pad({ draw, down, move, up, label, hint }: { draw: Draw; down?: (p: Pt,
   }, [])
   return <div className="toy"><canvas ref={ref} role="img" aria-label={label} />{hint && <div className="toy-say">{hint}</div>}</div>
 }
-const fill = (g: CanvasRenderingContext2D, c: string, w: number, h: number) => { g.fillStyle = c; g.fillRect(0, 0, w, h) }
-const dot = (g: CanvasRenderingContext2D, x: number, y: number, r: number, c: string) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
+export const fill = (g: CanvasRenderingContext2D, c: string, w: number, h: number) => { g.fillStyle = c; g.fillRect(0, 0, w, h) }
+export const dot = (g: CanvasRenderingContext2D, x: number, y: number, r: number, c: string) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill() }
 
 /** A broad nib, thick one way and thin the other. */
 function Pen() {
