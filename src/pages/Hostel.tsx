@@ -187,7 +187,7 @@ export function Hostel() {
           <div><dt>Show your passport and visa once</dt><dd>The hostel has to report every foreign guest’s stay within 24 hours of arrival. It takes a minute. After that, lock the originals away and carry copies.</dd></div>
           <div><dt>Drink filtered or bottled water</dt><dd>Never from the tap. Take a bottle on every outing.</dd></div>
           <div><dt>Dress for 21 to 30 degrees</dt><dd>Winter in Chennai is a warm day and a mild night, with the odd shower. Cotton, a hat, sleeves for the bus, and shoes that come off easily.</dd></div>
-          <div><dt>Lost, or just unsure?</dt><dd>Two volunteers sit at the help desk on 28 and 29 December. After that, ask any volunteer: that is what the tags are for.</dd></div>
+          <div><dt>Lost, or just unsure?</dt><dd>Four volunteers sit at two desks on 28 and 29 December: reception, then registration. After that, ask any volunteer: that is what the tags are for.</dd></div>
         </dl>
       </section>
       <Rules />

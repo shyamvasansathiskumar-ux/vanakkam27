@@ -1,6 +1,6 @@
 import { toBlob } from "html-to-image"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
-import { CLUBS, DEPT, DUTY, UNIS, uniOf } from "../data/places"
+import { CLUBS, DEPT, DESKS, DUTY, UNIS, uniOf } from "../data/places"
 import { OFFICE, TRACKS, TrackId, chennai, dm, track } from "../data/programme"
 import { find } from "../lib/store"
 import { cx, still } from "../lib/util"
@@ -8,6 +8,7 @@ import { Crew, Person, leave, roomFor, useVault } from "../lib/vault"
 import { Foot } from "../parts/Foot"
 import { Pass, Shut } from "../parts/Pass"
 import { CheckInButton, Link } from "../parts/Shell"
+import { Study } from "../parts/Study"
 import { Programme } from "./Programme"
 
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ł/g, "l")
@@ -33,6 +34,7 @@ export function Guests() {
           <button type="button" className="quiet" onClick={() => leave()}>Not {me.call}? Check out of this phone</button>
         </div></div>
         : <ul className="wall">{status !== "waiting" && shut.map((x) => <li key={x.k}><CheckInButton className="peg"><Shut t={x.t} /></CheckInButton></li>)}</ul>}
+      {me?.kind === "guest" && me.desk && shared && <Study me={me} shared={shared} />}
       {me?.kind === "crew" && shared && <section className="g-team"><h2 className="h">Everyone on the team</h2><CrewWall crew={shared.crew} /></section>}
       <Foot sign="Glad you|are here" />
       {open && <Lanyard g={open} close={() => setOpen(null)} />}
@@ -171,7 +173,7 @@ function Back({ g }: { g: Person }) {
   if (g.kind === "crew") return (
     <div className="pass pass-back">
       <p className="b-hello">{g.call}’s days</p>
-      <table><caption className="vh">Which group you are with</caption><tbody>{DUTY.map((d, i) => <tr key={d} className={cx(!g.d[i] && "is-off")}><th scope="row">{dm(d)}</th><td>{!g.d[i] ? "Off" : g.d[i] === "S" ? "Standby" : g.d[i] === "HD" ? "Help desk" : TRACKS.find((t) => t.rota === g.d[i])?.name}</td></tr>)}</tbody></table>
+      <table><caption className="vh">Which group you are with</caption><tbody>{DUTY.map((d, i) => <tr key={d} className={cx(!g.d[i] && "is-off")}><th scope="row">{dm(d)}</th><td>{!g.d[i] ? "Off" : g.d[i] === "S" ? "Standby" : DESKS[g.d[i]] || TRACKS.find((t) => t.rota === g.d[i])?.name}</td></tr>)}</tbody></table>
       <p className="b-lost">Questions: {OFFICE}</p>
     </div>
   )
