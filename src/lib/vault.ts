@@ -9,7 +9,7 @@ import type { Day, TrackId, Venue } from "../data/programme"
 
 export type Says = { study: string; off: string; came?: string; thrill?: string; reply: string; likes: string[]; toy: string }
 export type Guest = { kind: "guest"; id: string; name: string; call: string; uni?: UniId; t: TrackId; role?: string; no: number; of: number; photo: string; says?: Says }
-export type Crew = { kind: "crew"; id: string; name: string; call: string; club: string; role?: "president" | "vp" | "treasurer"; dept: string; y: number; d: string[]; photo: string }
+export type Crew = { kind: "crew"; id: string; name: string; call: string; club: string; role?: "president" | "vp" | "treasurer" | "secretary" | "external"; dept: string; y: number; d: string[]; photo: string }
 export type Person = Guest | Crew
 export type Shared = { venues: Record<string, Partial<Record<TrackId | "all", Venue[]>>>; days: Day[]; hostel: { wifiName: string; wifiPassword: string }; contacts: [string, string, string][]; temples: [string, string][]; people: Person[]; guests: Guest[]; crew: Crew[] }
 /** A hostel room. Only its owner and the desk can read one. */
