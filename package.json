@@ -1,4 +1,4 @@
 { "name": "vanakkam27", "private": true, "version": "2.0.0", "type": "module",
   "scripts": { "dev": "vite", "build": "tsc --noEmit && vite build", "pages": "tsc --noEmit && vite build --mode pages", "preview": "vite preview", "seal": "node tools/seal.mjs ../private", "check": "node tools/check.mjs ../private" },
-  "dependencies": { "@fontsource-variable/anek-latin": "^6.0.0", "@fontsource-variable/anek-tamil": "^6.0.0", "@fontsource/kalam": "^6.0.0", "html-to-image": "^2.3.8", "react": "^19", "react-dom": "^19", "three": "^0.180" },
+  "dependencies": { "@fontsource-variable/anek-latin": "^6.0.0", "@fontsource-variable/anek-tamil": "^6.0.0", "@fontsource/kalam": "^6.0.0", "html-to-image": "^2.3.8", "qrcode-generator": "^2.0.4", "react": "^19", "react-dom": "^19", "three": "^0.180" },
   "devDependencies": { "@types/react": "^19", "@types/react-dom": "^19", "@types/three": "^0.180", "@vitejs/plugin-react": "^5", "typescript": "^5", "vite": "^7", "vite-plugin-singlefile": "^2" } }
