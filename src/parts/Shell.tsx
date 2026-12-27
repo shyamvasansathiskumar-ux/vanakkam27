@@ -13,6 +13,7 @@ export const PAGES = [
   { id: "guests", label: "Passes", ground: INK },
   { id: "programme", label: "My programme", ground: PAPER },
   { id: "people", label: "People", ground: LAV },
+  { id: "files", label: "Case files", ground: YELLOW },
   { id: "intro", label: "Introductions", ground: COBALT },
   { id: "volunteers", label: "Volunteers", ground: COBALT },
   { id: "hostel", label: "Hostel", ground: PAPER },
@@ -20,7 +21,7 @@ export const PAGES = [
 ] as const
 export type PageId = (typeof PAGES)[number]["id"]
 /** People who run a programme have a page of their own where everyone else has the passes. */
-export const usePages = () => { const { lead } = useVault(); return PAGES.filter((p) => p.id !== (lead ? "guests" : "programme") && p.id !== "intro") }
+export const usePages = () => { const { lead } = useVault(); return PAGES.filter((p) => p.id !== (lead ? "guests" : "programme") && p.id !== "intro" && p.id !== "files") }
 const read = (): PageId => PAGES.find((p) => p.id === location.hash.replace(/^#\/?/, "").split("/")[0])?.id || "welcome"
 
 type Nav = { page: PageId; go: (p: PageId, at?: { x: number; y: number }) => void; checkIn: () => void }
@@ -173,7 +174,7 @@ export function Shell({ render }: { render: (p: PageId, ready: boolean) => React
       <canvas ref={flood} className="flood" aria-hidden="true" />
       <Loader done={() => setReady(true)} />
       {ask && <CheckIn key={ask.k} code={ask.code} close={() => setAsk(null)} done={() => { const to = lead ? "programme" : "guests"; setAsk(null); if (page !== to) go(to); else scrollTo(0, 0) }} />}
-      {page !== "intro" && <Buddy page={page} />}
+      {page !== "intro" && page !== "files" && <Buddy page={page} />}
       {card && <Card close={() => setCard(false)} />}
       <Toast open={() => setCard(true)} />
     </Ctx.Provider>
