@@ -10,7 +10,7 @@ import type { Day, TrackId, Venue } from "../data/programme"
 export type Says = { study: string; off: string; came?: string; thrill?: string; reply: string; likes: string[]; toy: string }
 /** What the two professors find under their pass. */
 export type StudyDesk = { hello: string; line: string; toy: "bottles" | "leaf"; toyTitle: string; toySay: string; toyDone: string; places: [string, string][] }
-export type Guest = { kind: "guest"; id: string; name: string; call: string; uni?: UniId; t: TrackId; role?: string; no: number; of: number; photo: string; says?: Says; desk?: StudyDesk }
+export type Guest = { kind: "guest"; id: string; name: string; call: string; uni?: UniId; t: TrackId; role?: string; no: number; of: number; photo: string; says?: Says; desk?: StudyDesk; file?: { welcome: string; day: string } }
 export type Crew = { kind: "crew"; id: string; name: string; call: string; club: string; role?: "president" | "vp" | "treasurer" | "secretary" | "external"; dept: string; y: number; d: string[]; photo: string }
 export type Person = Guest | Crew
 export type Shared = { venues: Record<string, Partial<Record<TrackId | "all", Venue[]>>>; days: Day[]; hostel: { wifiName: string; wifiPassword: string }; contacts: [string, string, string][]; temples: [string, string][]; people: Person[]; guests: Guest[]; crew: Crew[] }
