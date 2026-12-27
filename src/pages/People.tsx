@@ -26,7 +26,7 @@ export function People() {
       <section className="pe-head" data-tone="lav">
         <h1>What you told us, and what we say back</h1>
         <p>We asked what you study, what you do when nobody is marking it, and what you came for. {told.length} of you have answered so far. Each answer comes with something to play with.</p>
-        {(desk || lead || me?.kind === "crew") && <button type="button" className="btn" onClick={(e) => go("intro", { x: e.clientX, y: e.clientY })}>Open the introductions, for the big screen</button>}
+        {(desk || lead || me?.kind === "crew") && <button type="button" className="btn" onClick={(e) => go("files", { x: e.clientX, y: e.clientY })}>Open the case files, for the big screen</button>}
         <div className="pe-find" role="group" aria-label="Find people who">
           <span>Find someone who</span>{LIKES.map(([k, n]) => <button key={k} type="button" aria-pressed={like === k} onClick={() => { setLike(like === k ? "" : k); if (like !== k) setTimeout(() => document.querySelector(".pe-row.is-hit")?.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" }), 60) }}>{n}<i>{told.filter((g) => g.says!.likes.includes(k)).length}</i></button>)}
         </div>

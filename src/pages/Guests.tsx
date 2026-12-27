@@ -8,6 +8,7 @@ import { Crew, Person, leave, roomFor, useVault } from "../lib/vault"
 import { Foot } from "../parts/Foot"
 import { Pass, Shut } from "../parts/Pass"
 import { CheckInButton, Link } from "../parts/Shell"
+import { Gift } from "../parts/NameKolam"
 import { Study } from "../parts/Study"
 import { Programme } from "./Programme"
 
@@ -34,6 +35,7 @@ export function Guests() {
           <button type="button" className="quiet" onClick={() => leave()}>Not {me.call}? Check out of this phone</button>
         </div></div>
         : <ul className="wall">{status !== "waiting" && shut.map((x) => <li key={x.k}><CheckInButton className="peg"><Shut t={x.t} /></CheckInButton></li>)}</ul>}
+      {me?.kind === "guest" && me.file && <Gift me={me} />}
       {me?.kind === "guest" && me.desk && shared && <Study me={me} shared={shared} />}
       {me?.kind === "crew" && shared && <section className="g-team"><h2 className="h">Everyone on the team</h2><CrewWall crew={shared.crew} /></section>}
       <Foot sign="Glad you|are here" />
