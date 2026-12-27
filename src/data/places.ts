@@ -18,6 +18,8 @@ export const CLUBS: Record<string, string> = { irc: "International Relations Cou
 export const DEPT: Record<string, string> = { BT: "Biotechnology", CSE: "Computer Science", ECE: "Electronics and Communication", MECH: "Mechanical", AIML: "AI and Machine Learning", CSBS: "Computer Science and Business Systems", "CSE (Cyber)": "Computer Science, Cyber Security" }
 /** The officers of the International Relations Council who have a tag of their own design. */
 export const ROLES: Record<string, string> = { president: "President", vp: "Vice President", treasurer: "Treasurer", secretary: "Joint Secretary", external: "External Relations Head" }
+/** The two desks of the first two days, as the rota writes them. */
+export const DESKS: Record<string, string> = { RG: "Registration desk", RC: "Reception desk" }
 export const YEAR = ["", "First", "Second", "Third", "Final"]
 /** The thirteen working days, in the order of the rota. */
 export const DUTY = ["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-02", "2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07", "2027-01-08", "2027-01-09", "2027-01-10", "2027-01-11"]
