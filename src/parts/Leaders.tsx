@@ -4,11 +4,7 @@ import { clamp01, damp, rand, still } from "../lib/util"
 // The people who run the college, printed in the same dots as Aadhi. A portrait in src/assets/leaders is used as soon as
 // it is there; until then the dots spell the initials. Titles as the college used them at its own events in 2026.
 const FILES = import.meta.glob("../assets/leaders/*.{jpg,jpeg,png,webp}", { eager: true, query: "?inline", import: "default" }) as Record<string, string>
-const LEADERS = [
-  { id: "chairperson", name: "Dr. Thangam Meganathan", ini: "TM", role: "Chairperson, Rajalakshmi Institutions", say: "She heads the family of institutions this college belongs to. The college itself opened in 1997." },
-  { id: "vice-chairman", name: "Mr. Abhay Meganathan", ini: "AM", role: "Vice Chairman", say: "In June 2026 he helped open the college’s second campus, inside a working business park in the south of the city." },
-  { id: "principal", name: "Dr. S. N. Murugesan", ini: "SM", role: "Principal", say: "A mechanical engineer by training. The college your timetable happens in is his to run." },
-]
+const LEADERS: { id: string; name: string; ini: string; role: string; say: string }[] = [] // empty: the section is off
 const W = 300, H = 375, STEP = 5.2
 
 function Dots({ id, ini, name }: { id: string; ini: string; name: string }) {
@@ -58,6 +54,7 @@ function Dots({ id, ini, name }: { id: string; ini: string; name: string }) {
 }
 
 export function Leaders() {
+  if (!LEADERS.length) return null
   return (
     <section className="leaders" data-tone="yellow">
       <h2 className="h">The people whose guests you are</h2>
