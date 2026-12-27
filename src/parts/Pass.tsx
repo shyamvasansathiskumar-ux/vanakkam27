@@ -169,7 +169,47 @@ function Treasurer({ c }: { c: Crew }) {
     <Band c={c} />
   </>
 }
-const OFFICER = { president: President, vp: Vice, treasurer: Treasurer }
+/** The Joint Secretary: two circles that only work together, and she is where they meet. */
+function Secretary({ c }: { c: Crew }) {
+  const ring = (x: number, r: number, n: number, s: number) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return <circle key={i} cx={(x + Math.cos(a) * r).toFixed(2)} cy={(Math.sin(a) * r).toFixed(2)} r={s} /> })
+  return <>
+    <svg className="joint" viewBox="-50 -40 100 80" aria-hidden="true">
+      <defs><path id="jo-a" d="M-14 27.2A27.2 27.2 0 0 1 -14 -27.2" /><path id="jo-b" d="M14 -27.2A27.2 27.2 0 0 1 14 27.2" /><clipPath id="jo-c"><circle cx="-14" r="36" /></clipPath></defs>
+      <circle cx="-14" r="36" fill="#f6d400" /><circle cx="14" r="36" fill="#2236d9" /><circle cx="14" r="36" fill="#0d0d0d" clipPath="url(#jo-c)" />
+      <g fill="#0d0d0d">{ring(-14, 34.6, 84, 0.4)}</g><g fill="#f4f5fa">{ring(14, 34.6, 84, 0.4)}</g>
+      <text textAnchor="middle" fill="#0d0d0d"><textPath href="#jo-a" startOffset="50%">JOINT</textPath></text>
+      <text textAnchor="middle" fill="#f6d400"><textPath href="#jo-b" startOffset="50%">SECRETARY</textPath></text>
+      <circle r="24.6" fill="#f4f5fa" />
+    </svg>
+    <div className="irc-face"><Face g={c} /></div>
+    <div className="irc-foot"><Big room={86} max={18}>{c.call}</Big><About c={c} /></div>
+    <Band c={c} />
+  </>
+}
+/** External relations: a stamp, already cancelled, on an envelope that has somewhere to be. */
+function External({ c }: { c: Crew }) {
+  const W = 66, H = 75, n = 13, m = 15, s = (k: number, N: number, L: number) => ((k + 0.5) / N) * L, holes: [number, number][] = []
+  for (let i = 0; i < n; i++) holes.push([s(i, n, W), 0], [s(i, n, W), H]); for (let i = 0; i < m; i++) holes.push([0, s(i, m, H)], [W, s(i, m, H)])
+  return <>
+    <div className="air" aria-hidden="true" />
+    <div className="air-in" aria-hidden="true" />
+    <div className="stamp-box">
+      <svg viewBox={`0 0 ${W} ${H}`} aria-hidden="true"><defs><mask id="perf"><rect width={W} height={H} fill="#fff" />{holes.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="1.55" fill="#000" />)}</mask></defs><rect width={W} height={H} fill="#fff" mask="url(#perf)" /><rect x="3.4" y="3.4" width={W - 6.8} height={H - 6.8} fill="#f6d400" /></svg>
+      <div className="stamp-face"><Face g={c} /></div>
+      <p className="st-v">’27</p><p className="st-c">REC</p>
+    </div>
+    <svg className="postmark" viewBox="-30 -30 104 60" aria-hidden="true" fill="none" stroke="#0d0d0d">
+      <defs><path id="pm-a" d="M-18.6 0A18.6 18.6 0 0 1 18.6 0" /><path id="pm-b" d="M-23.6 0A23.6 23.6 0 0 0 23.6 0" /></defs>
+      <circle r="27" strokeWidth="1.7" /><circle r="15.6" strokeWidth="1.1" />
+      <text textAnchor="middle"><textPath href="#pm-a" startOffset="50%">EXTERNAL</textPath></text><text textAnchor="middle"><textPath href="#pm-b" startOffset="50%">RELATIONS</textPath></text>
+      <text textAnchor="middle" y="-2.2" className="pm-1">HEAD</text><text textAnchor="middle" y="6.6" className="pm-2">REC ’27</text>
+      {[-13.5, -6.75, 0, 6.75, 13.5].map((y) => <path key={y} strokeWidth="1.5" d={`M${Math.sqrt(27 * 27 - y * y).toFixed(1)} ${y}q5 -4 10 0t10 0t10 0t10 0`} />)}
+    </svg>
+    <div className="irc-foot"><Big room={82} max={17}>{c.call}</Big><About c={c} /></div>
+    <Band c={c} />
+  </>
+}
+const OFFICER = { secretary: Secretary, external: External, president: President, vp: Vice, treasurer: Treasurer }
 /** Everyone else on the team: initials thrown on a panel of switches, or the portrait when we have it. */
 function Team({ c }: { c: Crew }) {
   const L = layoutLine(initials(c)), W = 18, H = 13, x0 = Math.floor((W - L.cols) / 2), on = (x: number, y: number) => x >= x0 && x < x0 + L.cols && y >= 1 && y < 11 && L.on[(y - 1) * L.cols + x - x0]

@@ -13,13 +13,14 @@ export const PAGES = [
   { id: "guests", label: "Passes", ground: INK },
   { id: "programme", label: "My programme", ground: PAPER },
   { id: "people", label: "People", ground: LAV },
+  { id: "intro", label: "Introductions", ground: COBALT },
   { id: "volunteers", label: "Volunteers", ground: COBALT },
   { id: "hostel", label: "Hostel", ground: PAPER },
   { id: "map", label: "Campus map", ground: YELLOW },
 ] as const
 export type PageId = (typeof PAGES)[number]["id"]
 /** People who run a programme have a page of their own where everyone else has the passes. */
-export const usePages = () => { const { lead } = useVault(); return PAGES.filter((p) => p.id !== (lead ? "guests" : "programme")) }
+export const usePages = () => { const { lead } = useVault(); return PAGES.filter((p) => p.id !== (lead ? "guests" : "programme") && p.id !== "intro") }
 const read = (): PageId => PAGES.find((p) => p.id === location.hash.replace(/^#\/?/, "").split("/")[0])?.id || "welcome"
 
 type Nav = { page: PageId; go: (p: PageId, at?: { x: number; y: number }) => void; checkIn: () => void }
@@ -28,7 +29,7 @@ export const useNav = () => useContext(Ctx)
 
 /** A scanned code arrives as #/in/CODE. It is taken out of the address at once, so sharing the page never shares the code. */
 function scanned(): string | null {
-  const m = location.hash.match(/^#\/?in(?:\/([^/?]*))?/i)
+  const m = location.hash.match(/^#\/?in(?![a-z])(?:\/([^/?]*))?/i)
   if (!m) return null
   try { history.replaceState(null, "", location.pathname + location.search + "#/guests") } catch { location.hash = "/guests" }
   try { return decodeURIComponent(m[1] || "") } catch { return m[1] || "" }
@@ -172,7 +173,7 @@ export function Shell({ render }: { render: (p: PageId, ready: boolean) => React
       <canvas ref={flood} className="flood" aria-hidden="true" />
       <Loader done={() => setReady(true)} />
       {ask && <CheckIn key={ask.k} code={ask.code} close={() => setAsk(null)} done={() => { const to = lead ? "programme" : "guests"; setAsk(null); if (page !== to) go(to); else scrollTo(0, 0) }} />}
-      <Buddy page={page} />
+      {page !== "intro" && <Buddy page={page} />}
       {card && <Card close={() => setCard(false)} />}
       <Toast open={() => setCard(true)} />
     </Ctx.Provider>
