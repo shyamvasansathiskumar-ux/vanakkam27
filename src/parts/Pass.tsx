@@ -129,13 +129,11 @@ function Switches({ lines, cols }: { lines: string[]; cols: number }) {
   lines.forEach((w, k) => { const x0 = Math.floor((cols - (w.length * 8 - 1)) / 2); [...w].forEach((ch, i) => G[ch].forEach((r, y) => [...r].forEach((z, x) => { if (z === "#") on.add((y + 2 + k * 13) * cols + x0 + i * 8 + x) }))) })
   return <svg className="sws" viewBox={`0 0 ${cols * 4} ${rows * 3.6}`} aria-hidden="true">{Array.from({ length: cols * rows }, (_, i) => { const x = i % cols, y = (i - x) / cols, k = on.has(i); return <g key={i} transform={`translate(${x * 4 + 0.3} ${y * 3.6 + 0.5})`}><rect width="3.4" height="2.4" rx="1.2" className={k ? "s-on" : "s-off"} /><circle cx={k ? 2.2 : 1.2} cy="1.2" r=".85" className={k ? "k-on" : "k-off"} /></g> })}</svg>
 }
-/** The President: his office in switches, and a sunburst of dots behind him. */
+/** The President: his office in switches, lit up in the night sky over the Danube. */
 function President({ c }: { c: Crew }) {
-  const d: ReactNode[] = []
-  for (let r = 0; r < 17; r++) for (let i = 0; i < 48; i++) { const a = ((i + (r % 2) / 2) / 48) * Math.PI * 2, q = 27 + r * 3.7, s = (0.35 + 0.95 * Math.pow(0.5 + 0.5 * Math.cos(a * 12), 2)) * (0.55 + r * 0.05); d.push(<circle key={r + "," + i} cx={(Math.sin(a) * q).toFixed(2)} cy={(-Math.cos(a) * q).toFixed(2)} r={s.toFixed(2)} />) }
   return <>
+    {c.photo ? <img className="night" src={c.photo} alt={c.name} width={1100} height={1039} draggable={false} /> : <div className="of-face"><Face g={c} /></div>}
     <div className="of-top"><Switches lines={["PRESIDENT"]} cols={75} /></div>
-    <div className="of-face"><svg className="burst" viewBox="-50 -52 100 100" aria-hidden="true">{d}</svg><Face g={c} /></div>
     <div className="of-foot"><Big room={86} max={16.5}>{c.call}</Big><About c={c} /></div>
     <Band c={c} />
   </>
