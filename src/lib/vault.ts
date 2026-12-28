@@ -10,10 +10,10 @@ import type { Day, TrackId, Venue } from "../data/programme"
 export type Says = { study: string; off: string; came?: string; thrill?: string; reply: string; likes: string[]; toy: string }
 /** What the two professors find under their pass. */
 export type StudyDesk = { hello: string; line: string; toy: "bottles" | "leaf"; toyTitle: string; toySay: string; toyDone: string; places: [string, string][] }
-export type Guest = { kind: "guest"; id: string; name: string; call: string; uni?: UniId; t: TrackId; role?: string; no: number; of: number; photo: string; says?: Says; desk?: StudyDesk; file?: { welcome: string; day: string } }
+export type Guest = { kind: "guest"; id: string; name: string; call: string; uni?: UniId; t: TrackId; role?: string; no: number; of: number; photo: string; says?: Says; desk?: StudyDesk }
 export type Crew = { kind: "crew"; id: string; name: string; call: string; club: string; role?: "president" | "vp" | "treasurer" | "secretary" | "external"; dept: string; y: number; d: string[]; photo: string }
 export type Person = Guest | Crew
-export type Shared = { venues: Record<string, Partial<Record<TrackId | "all", Venue[]>>>; days: Day[]; hostel: { wifiName: string; wifiPassword: string }; contacts: [string, string, string][]; temples: [string, string][]; people: Person[]; guests: Guest[]; crew: Crew[] }
+export type Shared = { venues: Record<string, Partial<Record<TrackId | "all", Venue[]>>>; days: Day[]; hostel: { wifiName: string; wifiPassword: string }; contacts: [string, string, string][]; temples: [string, string][]; people: Person[]; guests: Guest[]; crew: Crew[]; core: Crew[] }
 /** A hostel room. Only its owner and the desk can read one. */
 export type Room = { no: string; floor: string; at: string; mates: string[] }
 export type Vault = { status: "waiting" | "shut" | "open"; me: Person | null; desk: boolean; lead: TrackId | null; room: Room | null; rooms: Record<string, Room> | null; shared: Shared | null; since: string }
@@ -40,7 +40,7 @@ async function enter(label: string, raw: Uint8Array<ArrayBuffer>) {
   const shared = await open<Shared & { bytes: Uint8Array }>(bytes(got.common), V.shared)
   let at = 0
   shared.people = (shared.people as (Person & { size: number })[]).map(({ size, ...x }) => ({ ...x, photo: size ? "data:image/webp;base64," + text(shared.bytes.subarray(at, (at += size))) : "" }) as Person)
-  shared.guests = shared.people.filter((x) => x.kind === "guest"); shared.crew = shared.people.filter((x) => x.kind === "crew")
+  shared.guests = shared.people.filter((x) => x.kind === "guest"); shared.crew = shared.people.filter((x) => x.kind === "crew" && x.club !== "core") as Crew[]; shared.core = shared.people.filter((x) => x.kind === "crew" && x.club === "core") as Crew[]
   const desk = got.id === "desk", lead = got.lead || null, me = shared.people.find((x) => x.id === got.id) || null
   const rooms = got.key ? (await open<{ rooms: Record<string, Room> }>(bytes(got.key), V.rooms)).rooms : null
   if (!me && !desk && !lead) throw new Error("no such person")
