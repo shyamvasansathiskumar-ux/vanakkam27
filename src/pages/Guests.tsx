@@ -6,9 +6,8 @@ import { find } from "../lib/store"
 import { cx, still } from "../lib/util"
 import { Crew, Person, leave, roomFor, useVault } from "../lib/vault"
 import { Foot } from "../parts/Foot"
-import { Pass, Shut } from "../parts/Pass"
+import { CoreBack, Pass, Shut } from "../parts/Pass"
 import { CheckInButton, Link } from "../parts/Shell"
-import { CoreDisc } from "../parts/CoreDisc"
 import { Gift } from "../parts/NameKolam"
 import { Study } from "../parts/Study"
 import { Programme } from "./Programme"
@@ -201,15 +200,7 @@ function Live({ g }: { g: Person }) {
 
 function Back({ g }: { g: Person }) {
   const v = useVault(), { shared } = v, room = roomFor(v, g.id)
-  if (g.kind === "crew" && g.club === "core") return (
-    <div className="pass pass-back">
-      <p className="b-hello">{g.call}</p>
-      <p className="b-tamil">Core volunteer</p>
-      <div className="b-core"><CoreDisc name={g.name} call={g.call} /></div>
-      <p className="b-t">One ring for each letter of the name. The core volunteers plan their own work and support every part of the programme.</p>
-      <p className="b-lost">Questions: {OFFICE}</p>
-    </div>
-  )
+  if (g.kind === "crew" && g.club === "core") return <CoreBack c={g} />
   if (g.kind === "crew") return (
     <div className="pass pass-back">
       <p className="b-hello">{g.call}’s days</p>
