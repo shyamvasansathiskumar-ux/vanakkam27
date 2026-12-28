@@ -18,6 +18,7 @@ const photo = (id) => { const f = path.join(dir, "photos", id + ".webp"); return
 const everyone = [
   ...people.guests.map((g) => { const mates = people.guests.filter((x) => x.t === g.t); return { kind: "guest", ...g, no: mates.indexOf(g) + 1, of: mates.length, photo: photo(g.id) } }),
   ...people.crew.map((c) => ({ kind: "crew", ...c, photo: photo(c.id) })),
+  ...(people.core || []).map((c) => ({ kind: "crew", club: "core", dept: "", y: 0, d: [], ...c, photo: photo(c.id) })), // they choose their own work, so they have no days
 ]
 if (new Set(everyone.map((x) => x.id)).size !== everyone.length) throw new Error("Two people share an id")
 if (again && ![...everyone, ...(people.leads || [])].some((x) => x.id === again)) throw new Error("Nobody has the id " + again)
@@ -43,7 +44,7 @@ for (const x of leads) await put(codes.lead[x.id], { id: "lead", lead: x.t })
 await put(codes.desk, { id: "desk", key: b64(key) })
 const rooms = await lock(key, { rooms: Object.fromEntries(people.guests.map((g) => [g.id, roomOf(g)])) })
 // what everybody who has checked in can see: the people, the rota, the plan, the contacts. Photographs follow in one run.
-const shared = await lock(common, { ...people.shared, people: everyone.map(({ photo, room, ...x }) => ({ ...x, size: photo.length })), photo: Buffer.concat(everyone.map((x) => x.photo)) })
+const shared = await lock(common, { ...people.shared, people: everyone.map(({ photo, room, file, ...x }) => ({ ...x, size: photo.length })), photo: Buffer.concat(everyone.map((x) => x.photo)) })
 fs.writeFileSync(codeFile, JSON.stringify(codes, null, 1))
 fs.writeFileSync("src/data/vault.json", JSON.stringify({ salt: codes.salt, rounds: ROUNDS, shared, rooms, locks: Object.fromEntries(Object.entries(locks).sort(([a], [b]) => (a < b ? -1 : 1))) }))
 console.log(everyone.length, "locked,", leads.length, "programme codes,", everyone.filter((x) => x.photo.length).length, "with a photo,", Math.round(fs.statSync("src/data/vault.json").size / 1024), "KB")
