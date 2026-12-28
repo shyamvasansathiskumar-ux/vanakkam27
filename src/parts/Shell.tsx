@@ -98,7 +98,7 @@ export function Shell({ render }: { render: (p: PageId, ready: boolean) => React
   const [card, setCard] = useState(false)
   const [tone, setTone] = useState("yellow")
   const [hide, setHide] = useState(false)
-  const [ask, setAsk] = useState<{ code: string; k: number } | null>(first === null ? null : { code: first, k: 0 }), { status, me, lead } = useVault(), pages = usePages()
+  const [ask, setAsk] = useState<{ code: string; k: number } | null>(first === null ? null : { code: first, k: 0 }), { status, me, lead, greet } = useVault(), pages = usePages()
   const flood = useRef<HTMLCanvasElement>(null), floodGl = useRef<Gl | null>(null), busy = useRef(false)
   const finds = useFinds()
 
@@ -160,7 +160,7 @@ export function Shell({ render }: { render: (p: PageId, ready: boolean) => React
         <Link to="welcome" className="brand"><Mark /><span>Code. Create. Connect.</span></Link>
         <nav aria-label="Pages" className="pills">{pages.map((p) => <Link key={p.id} to={p.id} current={p.id === page} className="pill">{p.label}</Link>)}</nav>
         <div className="bar-end">
-          {status === "open" ? !lead && <Link to="guests" className="pill is-in">{me ? (me.kind === "crew" ? "My tag" : "My pass") : "Desk"}</Link> : status === "shut" && <CheckInButton className="pill is-in">Check in</CheckInButton>}
+          {status === "open" ? !lead && <Link to="guests" className="pill is-in">{me ? (me.kind === "crew" ? "My tag" : "My pass") : greet ? "Overview" : "Desk"}</Link> : status === "shut" && <CheckInButton className="pill is-in">Check in</CheckInButton>}
           {!lead && <button type="button" className="pill finds" onClick={() => setCard(true)} aria-label={`Hidden things found: ${finds.length} of ${FINDS.length}`}>
             <svg viewBox="0 0 11 11" aria-hidden="true">{FINDS.map((f, i) => <rect key={f.id} x={(i % 3) * 4} y={Math.floor(i / 3) * 4} width="3" height="3" fill="currentColor" opacity={finds.includes(f.id) ? 1 : 0.28} />)}</svg>
             {finds.length} found

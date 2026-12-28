@@ -13,7 +13,7 @@ export const onBoard = (s: string) => s.replace(/^Dr\. /, "").replace(/ł/g, "l"
 /** Ask for the code; then the wall of switches turns over and spells the name of whoever it belongs to. */
 export function CheckIn({ code, close, done }: { code: string; close: () => void; done: () => void }) {
   const [v, setV] = useState(code), [st, setSt] = useState<"ask" | "busy" | "no" | "old" | "in">(code ? "busy" : "ask")
-  const { me, desk, lead, since } = useVault(), box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null)
+  const { me, desk, lead, greet, since } = useVault(), box = useRef<HTMLDivElement>(null), field = useRef<HTMLInputElement>(null)
   const go = async (c: string) => { setSt("busy"); const r = await unlock(c); setSt(r === "ok" ? "in" : r); if (r !== "ok") setTimeout(() => field.current?.select(), 30) }
   useEffect(() => {
     const b = document.activeElement as HTMLElement | null
@@ -33,13 +33,13 @@ export function CheckIn({ code, close, done }: { code: string; close: () => void
         <Board word={me ? onBoard(me.call) : lead ? "WELCOME" : "HELLO"} />
         <div className="in-copy" data-quiet>
           <div>
-            <h2>{lead ? "Your programme is open." : !me ? "The desk is open." : me.kind === "crew" ? `${me.call}, you are on the team.` : `${me.call}, you have checked in.`}</h2>
-            <p>{lead ? <>{track(lead).name}: your guests, where they are each day, and the volunteers who are with them. It opens with your code on any phone or computer.</> : !me ? "Every pass and every tag, on this device only. Check out when you are done."
+            <h2>{greet ? `Welcome, ${greet.name}.` : lead ? "Your programme is open." : !me ? "The desk is open." : me.kind === "crew" ? `${me.call}, you are on the team.` : `${me.call}, you have checked in.`}</h2>
+            <p>{greet && lead ? <>{greet.dept}. This page presents {track(lead).name}: the guests, the venue for each day, and the volunteers assigned to them. Your code opens it on any phone or computer.</> : greet ? <>{greet.dept}. The complete programme is open to you: every guest, volunteer, venue and schedule, and the hostel allocation. We request you to keep the code confidential.</> : lead ? <>{track(lead).name}: your guests, where they are each day, and the volunteers who are with them. It opens with your code on any phone or computer.</> : !me ? "Every pass and every tag, on this device only. Check out when you are done."
               : me.kind === "crew" ? "Thank you, from the International Relations Office and the International Relations Council. Thirty-five people are about to meet Chennai, and you are the first friend they make here."
               : <>{u && <span lang="mul">{u.hello}. </span>}Welcome to Rajalakshmi Engineering College, from all of us at the International Relations Office and the International Relations Council.</>}</p>
           </div>
           <div className="in-end">
-            <button type="button" className="btn btn-y" onClick={leave}>{lead ? "See my programme" : !me ? "See them all" : me.kind === "crew" ? "See my tag" : "See my pass"}</button>
+            <button type="button" className="btn btn-y" onClick={leave}>{lead ? "See my programme" : greet ? "Open the overview" : !me ? "See them all" : me.kind === "crew" ? "See my tag" : "See my pass"}</button>
             <p><img src={mark} alt="" width={40} height={40} />{when.format(new Date(since))}, Chennai time</p>
           </div>
         </div>

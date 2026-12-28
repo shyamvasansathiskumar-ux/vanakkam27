@@ -6,7 +6,7 @@ import { Crew, Guest, Person, roomFor, useVault } from "../lib/vault"
 import { layoutLine } from "../lib/pixel"
 import { cx, rand } from "../lib/util"
 import { G } from "./Board"
-import { NameKolam } from "./NameKolam"
+import { CORES, CoreDisc } from "./CoreDisc"
 import { Mark, Pixels } from "./Shell"
 
 const seed = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7)
@@ -26,8 +26,11 @@ const Big = ({ children, room, max }: { children: string; room: number; max: num
 const Full = ({ g }: { g: Guest }) => <span className="full">{g.name}{g.role ? ", " + g.role.toLowerCase() : ""}</span>
 const UniLine = ({ g }: { g: Guest }) => { const u = uniOf(g); return u ? <span className="uni">{u.name}<br />{u.city}, {u.country}</span> : null }
 
+/** `formal` is the wording for the inauguration. */
+type Front = { g: Guest; formal?: boolean }
+const Cells = ({ v }: { v: [string, ReactNode][] }) => <dl>{v.map(([a, b]) => <div key={a}><dt>{a}</dt><dd>{b}</dd></div>)}</dl>
 /** Computing: the first name spelled in switches, eight to a letter. */
-function Ct({ g }: { g: Guest }) {
+function Ct({ g }: Front) {
   const s = [...g.call.normalize("NFD").replace(/[^a-z]/gi, "").toUpperCase()]
   return <>
     <div className="ct-top"><Face g={g} /></div>
@@ -36,20 +39,20 @@ function Ct({ g }: { g: Guest }) {
   </>
 }
 /** Business: a boarding pass that only goes one way. */
-function Bw({ g }: { g: Guest }) {
+function Bw({ g, formal }: Front) {
   const k = seed(g.id)
   return <>
-    <div className="bw-top"><span>Boarding pass</span><Mark /></div>
+    <div className="bw-top"><span>{formal ? "Guest of the college" : "Boarding pass"}</span><Mark /></div>
     <div className="bw-route"><div><small>From</small><b>{uniOf(g)?.city || "Home"}</b></div><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h17M13 6l6 6-6 6" fill="none" stroke="currentColor" strokeWidth="2.4" /></svg><div><small>To</small><b>Chennai</b></div></div>
     <div className="bw-face"><Face g={g} /><p className="bw-to"><b>MAA</b>Chennai, India</p></div>
-    <div className="bw-name"><small>Passenger</small><Big room={84} max={15}>{g.call}</Big><Full g={g} /></div>
-    <dl><div><dt>Boards</dt><dd>29 Dec</dd></div><div><dt>Lands</dt><dd>11 Jan</dd></div><div><dt>Gate</dt><dd>Main</dd></div><div><dt>Meal</dt><dd>Yes</dd></div></dl>
+    <div className="bw-name"><small>{formal ? "Name" : "Passenger"}</small><Big room={84} max={15}>{g.call}</Big><Full g={g} /></div>
+    <Cells v={formal ? [["From", "29 Dec"], ["To", "11 Jan"], ["Days", "14"], ["Group", g.of]] : [["Boards", "29 Dec"], ["Lands", "11 Jan"], ["Gate", "Main"], ["Meal", "Yes"]]} />
     <div className="bw-tear" aria-hidden="true" />
     <div className="bw-bars" aria-hidden="true">{Array.from({ length: 47 }, (_, i) => <i key={i} style={{ flexGrow: 1 + Math.floor(rand(k + i) * 4), opacity: i % 2 ? 0 : 1 }} />)}</div>
   </>
 }
 /** Healthcare: a round dish and a steady pulse. */
-function Hc({ g }: { g: Guest }) {
+function Hc({ g }: Front) {
   let d = "M0 20"
   for (let i = 0; i < 5; i++) d += ` h12 q3 -5 6 0 h4 l2 4 l4 -${20 + Math.round(rand(seed(g.id) + i) * 6)} l4 26 l2 -8 h6`
   return <>
@@ -60,7 +63,7 @@ function Hc({ g }: { g: Guest }) {
   </>
 }
 /** Manufacturing: a drawing sheet with its title block filled in. */
-function Sm({ g }: { g: Guest }) {
+function Sm({ g, formal }: Front) {
   const D = "6 1.6 1 1.6"
   return <>
     <div className="sm-draw">
@@ -68,15 +71,15 @@ function Sm({ g }: { g: Guest }) {
       <Face g={g} />
     </div>
     <div className="sm-block">
-      <div className="w2"><small>Part name</small><Big room={78} max={13}>{g.call}</Big></div>
-      <div className="w2"><small>In full</small><Full g={g} /></div>
-      <div className="w2"><small>Origin</small><span>{uniOf(g)?.name}</span></div>
-      <div><small>Scale</small><span>1:1</span></div><div><small>Sheet</small><span>{g.no} of {g.of}</span></div><div><small>Tolerance</small><span>High</span></div>
+      <div className="w2"><small>{formal ? "Name" : "Part name"}</small><Big room={78} max={13}>{g.call}</Big></div>
+      <div className="w2"><small>{formal ? "Full name" : "In full"}</small><Full g={g} /></div>
+      <div className="w2"><small>{formal ? "University" : "Origin"}</small><span>{uniOf(g)?.name}</span></div>
+      {formal ? <><div><small>Country</small><span>{uniOf(g)?.country}</span></div><div><small>Guest</small><span>{g.no} of {g.of}</span></div><div><small>Until</small><span>11 Jan</span></div></> : <><div><small>Scale</small><span>1:1</span></div><div><small>Sheet</small><span>{g.no} of {g.of}</span></div><div><small>Tolerance</small><span>High</span></div></>}
     </div>
   </>
 }
 /** Construction: a window in a brick wall. */
-function Sc({ g }: { g: Guest }) {
+function Sc({ g }: Front) {
   return <>
     <svg className="sc-wall" viewBox="0 0 100 100" aria-hidden="true">{Array.from({ length: 14 }, (_, r) => Array.from({ length: 6 }, (_, c) => <rect key={r + "," + c} x={c * 20 - (r % 2) * 10 + 0.5} y={r * 7.2 + 0.5} width="19" height="6.2" />))}</svg>
     <div className="sc-arch"><Face g={g} /></div>
@@ -85,18 +88,18 @@ function Sc({ g }: { g: Guest }) {
   </>
 }
 /** Food technology: the label on the packet. */
-function Ft({ g }: { g: Guest }) {
+function Ft({ g, formal }: Front) {
   const u = uniOf(g)!
   return <>
     <div className="ft-face"><Face g={g} /></div>
     <div className="ft-side"><Pixels art="ft" /><p>From<b>{u.city}</b></p></div>
     <div className="ft-label">
       <Big room={82} max={15}>{g.call}</Big><Full g={g} />
-      <p className="ft-serv"><b>Serving size</b><span>1 guest</span></p>
-      <p><b>Enjoy until</b><span>11 January 2027</span></p>
+      <p className="ft-serv"><b>{formal ? "Country" : "Serving size"}</b><span>{formal ? u.country : "1 guest"}</span></p>
+      <p><b>{formal ? "With us until" : "Enjoy until"}</b><span>11 January 2027</span></p>
       <p><b>Workshop days</b><span>8</span></p>
-      <p><b>Meals a day</b><span>4</span></p>
-      <p className="ft-note">{u.name}, {u.country}. Keep hydrated. Do not refrigerate.</p>
+      <p><b>{formal ? "Days in Chennai" : "Meals a day"}</b><span>{formal ? 14 : 4}</span></p>
+      <p className="ft-note">{formal ? u.name : `${u.name}, ${u.country}. Keep hydrated. Do not refrigerate.`}</p>
     </div>
   </>
 }
@@ -219,21 +222,22 @@ function Team({ c }: { c: Crew }) {
   </>
 }
 
-/** The core volunteers: one line, drawn from the letters of the name, because each of them runs their own. */
+/** The core volunteers: the heart of a machine, a ring for every letter of the name, larger than the tag that tries to hold it. */
 function Core({ c }: { c: Crew }) {
-  return <>
-    <div className="co-top"><Switches lines={["CORE"]} cols={45} /></div>
-    <div className="co-line"><NameKolam name={c.name} seconds={0} label={false} /></div>
-    <div className="co-foot"><Big room={86} max={18}>{c.call}</Big><span className="full">{c.name !== c.call && <>{c.name}<br /></>}Core volunteer</span><p>Code. Create. Connect. ’27</p></div>
-  </>
+  const n = Math.max(0, useVault().shared?.core.findIndex((x) => x.id === c.id) ?? 0), k = CORES[n % 3]
+  return <div className="co" style={{ "--cb": k.bg, "--cf": k.fg, "--ch": k.hi } as CSSProperties}>
+    <div className="co-art"><CoreDisc name={c.name} call={c.call} tone={n} /></div>
+    <p className="co-top"><b>Core volunteer</b><span>’27</span></p>
+    <div className="co-foot"><Big room={88} max={21}>{c.call}</Big>{c.name !== c.call && <span className="full">{c.name}</span>}<p>Code. Create. Connect.</p></div>
+  </div>
 }
 
 /** `bare` leaves the room out: for the picture people save and send around. */
-export function Pass({ g, bare }: { g: Person; bare?: boolean }) {
+export function Pass({ g, bare, formal }: { g: Person; bare?: boolean; formal?: boolean }) {
   const v = useVault(), room = bare ? null : roomFor(v, g.id)
   if (g.kind === "crew") { const O = g.role && OFFICER[g.role]; return O ? <div className={cx("pass", "pass-" + g.role)}><O c={g} /></div> : g.club === "core" ? <div className="pass pass-core"><Core c={g} /></div> : g.club === "irc" ? <div className="pass pass-irc"><Irc c={g} /></div> : <div className="pass pass-tm"><Team c={g} /></div> }
   const F = FRONT[g.t]
-  return <div className={cx("pass", "pass-" + g.t)}><F g={g} /><p className="pass-tag">{room ? <span className="key">{room.no}{room.floor && ", " + room.floor}</span> : <span>Code. Create. Connect. ’27</span>}<span>{track(g.t).short}</span></p></div>
+  return <div className={cx("pass", "pass-" + g.t)}><F g={g} formal={formal} /><p className="pass-tag">{room ? <span className="key">{room.no}{room.floor && ", " + room.floor}</span> : <span>Code. Create. Connect. ’27</span>}<span>{track(g.t).short}</span></p></div>
 }
 /** A pass nobody has opened: only its workshop shows. */
 export const Shut = ({ t }: { t: TrackId }) => <div className="pass pass-shut" data-t={t}><Pixels art={t} /><b>{track(t).short}</b><p><span className="sw" aria-hidden="true"><i /></span>Opens with its own code</p></div>

@@ -46,9 +46,9 @@ const FRAG = `varying float vA;uniform vec3 uC;void main(){float d=length(gl_Poi
 
 function status(): [string, string] {
   const n = chennai(), d = dayNo(n.date), s = (v: number, w: string) => `${v} ${w}${v === 1 ? "" : "s"}`
-  if (d < 1 || (d === 1 && n.min < 540)) {
-    const m = (1 - d) * 1440 + 540 - n.min, dd = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60)
-    return [dd ? `${s(dd, "day")}, ${s(hh, "hour")}` : `${s(hh, "hour")}, ${m % 60} min`, "until the inauguration, 29 December, 9 am"]
+  if (d < 1 || (d === 1 && n.min < 660)) {
+    const m = (1 - d) * 1440 + 660 - n.min, dd = Math.floor(m / 1440), hh = Math.floor((m % 1440) / 60)
+    return [dd ? `${s(dd, "day")}, ${s(hh, "hour")}` : `${s(hh, "hour")}, ${m % 60} min`, "until the inauguration, 29 December, 11 am"]
   }
   if (d > 14) return ["Safe travels", "The fortnight is over. The door is not."]
   const meal = MEALS.find((x) => n.min < x.to)
