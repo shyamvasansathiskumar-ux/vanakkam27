@@ -14,7 +14,7 @@ export type UniId = keyof typeof UNIS
 export const uniOf = (g: { uni?: UniId }): Uni | undefined => (g.uni ? UNIS[g.uni] : undefined)
 
 /** Volunteers' clubs. A volunteer with no club yet has "Volunteer" on the tag. */
-export const CLUBS: Record<string, string> = { irc: "International Relations Council", atrium: "Atrium", debate: "Debating Union", mun: "Model United Nations" }
+export const CLUBS: Record<string, string> = { core: "Core volunteers", irc: "International Relations Council", atrium: "Atrium", debate: "Debating Union", mun: "Model United Nations" }
 export const DEPT: Record<string, string> = { BT: "Biotechnology", CSE: "Computer Science", ECE: "Electronics and Communication", MECH: "Mechanical", AIML: "AI and Machine Learning", CSBS: "Computer Science and Business Systems", "CSE (Cyber)": "Computer Science, Cyber Security" }
 /** The officers of the International Relations Council who have a tag of their own design. */
 export const ROLES: Record<string, string> = { president: "President", vp: "Vice President", treasurer: "Treasurer", secretary: "Joint Secretary", external: "External Relations Head" }
