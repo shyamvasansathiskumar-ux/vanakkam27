@@ -6,6 +6,7 @@ import { Crew, Guest, Person, roomFor, useVault } from "../lib/vault"
 import { layoutLine } from "../lib/pixel"
 import { cx, rand } from "../lib/util"
 import { G } from "./Board"
+import { NameKolam } from "./NameKolam"
 import { Mark, Pixels } from "./Shell"
 
 const seed = (s: string) => [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 9973, 7)
@@ -218,10 +219,19 @@ function Team({ c }: { c: Crew }) {
   </>
 }
 
+/** The core volunteers: one line, drawn from the letters of the name, because each of them runs their own. */
+function Core({ c }: { c: Crew }) {
+  return <>
+    <div className="co-top"><Switches lines={["CORE"]} cols={45} /></div>
+    <div className="co-line"><NameKolam name={c.name} seconds={0} label={false} /></div>
+    <div className="co-foot"><Big room={86} max={18}>{c.call}</Big><span className="full">{c.name !== c.call && <>{c.name}<br /></>}Core volunteer</span><p>Code. Create. Connect. ’27</p></div>
+  </>
+}
+
 /** `bare` leaves the room out: for the picture people save and send around. */
 export function Pass({ g, bare }: { g: Person; bare?: boolean }) {
   const v = useVault(), room = bare ? null : roomFor(v, g.id)
-  if (g.kind === "crew") { const O = g.role && OFFICER[g.role]; return O ? <div className={cx("pass", "pass-" + g.role)}><O c={g} /></div> : g.club === "irc" ? <div className="pass pass-irc"><Irc c={g} /></div> : <div className="pass pass-tm"><Team c={g} /></div> }
+  if (g.kind === "crew") { const O = g.role && OFFICER[g.role]; return O ? <div className={cx("pass", "pass-" + g.role)}><O c={g} /></div> : g.club === "core" ? <div className="pass pass-core"><Core c={g} /></div> : g.club === "irc" ? <div className="pass pass-irc"><Irc c={g} /></div> : <div className="pass pass-tm"><Team c={g} /></div> }
   const F = FRONT[g.t]
   return <div className={cx("pass", "pass-" + g.t)}><F g={g} /><p className="pass-tag">{room ? <span className="key">{room.no}{room.floor && ", " + room.floor}</span> : <span>Code. Create. Connect. ’27</span>}<span>{track(g.t).short}</span></p></div>
 }

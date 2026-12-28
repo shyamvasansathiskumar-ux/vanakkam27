@@ -13,20 +13,19 @@ export const PAGES = [
   { id: "guests", label: "Passes", ground: INK },
   { id: "programme", label: "My programme", ground: PAPER },
   { id: "people", label: "People", ground: LAV },
-  { id: "files", label: "Case files", ground: YELLOW },
-  { id: "intro", label: "Introductions", ground: COBALT },
   { id: "volunteers", label: "Volunteers", ground: COBALT },
   { id: "hostel", label: "Hostel", ground: PAPER },
   { id: "map", label: "Campus map", ground: YELLOW },
 ] as const
 export type PageId = (typeof PAGES)[number]["id"]
 /** People who run a programme have a page of their own where everyone else has the passes. */
-export const usePages = () => { const { lead } = useVault(); return PAGES.filter((p) => p.id !== (lead ? "guests" : "programme") && p.id !== "intro" && p.id !== "files") }
+export const usePages = () => { const { lead } = useVault(); return PAGES.filter((p) => p.id !== (lead ? "guests" : "programme")) }
 const read = (): PageId => PAGES.find((p) => p.id === location.hash.replace(/^#\/?/, "").split("/")[0])?.id || "welcome"
 
 type Nav = { page: PageId; go: (p: PageId, at?: { x: number; y: number }) => void; checkIn: () => void }
 const Ctx = createContext<Nav>({ page: "welcome", go: () => {}, checkIn: () => {} })
 export const useNav = () => useContext(Ctx)
+export const NavCtx = Ctx
 
 /** A scanned code arrives as #/in/CODE. It is taken out of the address at once, so sharing the page never shares the code. */
 function scanned(): string | null {
@@ -174,7 +173,7 @@ export function Shell({ render }: { render: (p: PageId, ready: boolean) => React
       <canvas ref={flood} className="flood" aria-hidden="true" />
       <Loader done={() => setReady(true)} />
       {ask && <CheckIn key={ask.k} code={ask.code} close={() => setAsk(null)} done={() => { const to = lead ? "programme" : "guests"; setAsk(null); if (page !== to) go(to); else scrollTo(0, 0) }} />}
-      {page !== "intro" && page !== "files" && <Buddy page={page} />}
+      <Buddy page={page} />
       {card && <Card close={() => setCard(false)} />}
       <Toast open={() => setCard(true)} />
     </Ctx.Provider>

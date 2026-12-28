@@ -39,6 +39,6 @@ export function Gift({ me }: { me: Guest }) {
     <div className="gift-say"><h2 className="h">We drew you something</h2>
       <p>In this part of India, people draw a kolam at the door each morning to welcome whoever comes. This one was drawn from the {bare(me.name).length} letters of your name: they choose the shape, and where the line crosses and turns. It is a single line with no beginning and no end, and nobody else has it.</p>
       <button type="button" className="btn" onClick={save}>Save the picture</button><span className="gift-busy" role="status">{busy}</span></div>
-    <div className="gift-card" ref={card}><NameKolam name={me.name} seconds={9} /><p><b>{me.name}</b>{me.file!.welcome}</p></div>
+    <div className="gift-card" ref={card}><NameKolam name={me.name} seconds={9} /><p><b>{me.name}</b>One line, drawn from this name. Chennai, December 2026.</p></div>
   </section>
 }
