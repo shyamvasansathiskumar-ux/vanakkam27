@@ -5,7 +5,7 @@ import { clamp01, cx, damp, still } from "../lib/util"
 import { Guest, useVault } from "../lib/vault"
 import { Foot } from "../parts/Foot"
 import { Pass } from "../parts/Pass"
-import { CheckInButton, useNav } from "../parts/Shell"
+import { CheckInButton } from "../parts/Shell"
 import { TOYS } from "../parts/Toys"
 
 const LIKES: [string, string][] = [["travels", "travels"], ["moves", "keeps moving"], ["cooks", "cooks or bakes"], ["draws", "draws"], ["makes", "makes things"]]
@@ -13,7 +13,7 @@ const LIKES: [string, string][] = [["travels", "travels"], ["moves", "keeps movi
 const ASK = ["What do people always get wrong about your city?", "What did you eat for breakfast at home?", "Which song would you play on the bus?", "What is the longest walk you have ever taken?", "What can you cook without a recipe?", "Which word in your language has no English?", "What were you like at ten?", "What did you pack and already regret?", "Who should be famous but isn’t?", "What is the best thing you have ever fixed?", "Window or aisle, and why?", "What would you show us first in your town?", "What do you know far too much about?", "Which smell means home?", "What did you want to be before this?", "What is your most useful bad habit?", "Which film have you seen the most?", "What made you say yes to this trip?", "What is a good day off?", "Which subject would you ban?", "What have you never told a machine to do?", "What should we ask you instead?"]
 
 export function People() {
-  const { shared, me, desk, lead } = useVault(), { go } = useNav(), [like, setLike] = useState("")
+  const { shared, me } = useVault(), [like, setLike] = useState("")
   if (!shared) return (
     <div className="people">
       <section className="pe-head" data-tone="lav"><h1>Thirty-five people</h1><p>Who they are, in their own words, is for the people who are here. Check in with your code to meet them.</p><CheckInButton className="btn">Check in</CheckInButton></section>
@@ -26,7 +26,6 @@ export function People() {
       <section className="pe-head" data-tone="lav">
         <h1>What you told us, and what we say back</h1>
         <p>We asked what you study, what you do when nobody is marking it, and what you came for. {told.length} of you have answered so far. Each answer comes with something to play with.</p>
-        {(desk || lead || me?.kind === "crew") && <button type="button" className="btn" onClick={(e) => go("files", { x: e.clientX, y: e.clientY })}>Open the case files, for the big screen</button>}
         <div className="pe-find" role="group" aria-label="Find people who">
           <span>Find someone who</span>{LIKES.map(([k, n]) => <button key={k} type="button" aria-pressed={like === k} onClick={() => { setLike(like === k ? "" : k); if (like !== k) setTimeout(() => document.querySelector(".pe-row.is-hit")?.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" }), 60) }}>{n}<i>{told.filter((g) => g.says!.likes.includes(k)).length}</i></button>)}
         </div>
@@ -38,7 +37,7 @@ export function People() {
   )
 }
 
-/** One lanyard that runs down the page, from tag to tag. */
+/** One line that runs down the page, from pass to pass. */
 function Thread({ people, like, me }: { people: Guest[]; like: string; me: string }) {
   const box = useRef<HTMLDivElement>(null), path = useRef<SVGPathElement>(null), [d, setD] = useState({ p: "", w: 1, h: 1 })
   useLayoutEffect(() => {
@@ -67,7 +66,7 @@ const Row = ({ g, right, hit, dim, mine }: { g: Guest; right: boolean; hit: bool
   const s = g.says!, Toy = TOYS[s.toy]
   return (
     <article className={cx("pe-row", right && "is-right", hit && "is-hit", dim && "is-dim")}>
-      <div className="pe-tag"><i className="clip" aria-hidden="true" /><Pass g={g} /></div>
+      <div className="pe-tag"><Pass g={g} /></div>
       <div className="pe-words">
         <h2>{g.call}{mine && <small>That’s you</small>}</h2>
         <dl>

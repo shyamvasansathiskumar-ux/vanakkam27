@@ -2,10 +2,10 @@ import { CSSProperties, useMemo, useRef, useState } from "react"
 import { DESKS, DEPT, DUTY, YEAR } from "../data/places"
 import { TRACKS, chennai, dm, dow, longDate } from "../data/programme"
 import { clamp01, cx, damp, still } from "../lib/util"
-import { Shared, useVault } from "../lib/vault"
+import { Person, Shared, useVault } from "../lib/vault"
 import { Board } from "../parts/Board"
 import { Foot } from "../parts/Foot"
-import { CrewWall } from "./Guests"
+import { CrewWall, Held, Peg } from "./Guests"
 import { CheckInButton } from "../parts/Shell"
 import { useScroll } from "./Welcome"
 
@@ -17,13 +17,27 @@ export function Volunteers() {
         <Board word="CREW" count={setFlips} />
         <div className="c-copy" data-quiet><h1>Thirty-four students, and always one of them with you.</h1><p>{flips < 6 ? "On the bus, at the temple, in the queue for lunch. The tiles are yours: drag across them." : flips < 90 ? `${flips} tiles turned so far. Keep going.` : `${flips} tiles. That will do. Go and meet them.`}</p></div>
       </section>
-      {shared ? <><Rota crew={shared.crew} /><section className="c-tags" data-tone="ink"><h2 className="h">All the tags</h2><p>Look for these. Take one down and turn it over to see which days they are with you.</p><CrewWall crew={shared.crew} /></section></> : <section className="c-day is-shut" data-tone="paper">
+      {shared ? <><Rota crew={shared.crew} /><Core shared={shared} /><section className="c-tags" data-tone="ink"><h2 className="h">All the tags</h2><p>Open one, and turn it over to see which days they are with you.</p><CrewWall crew={shared.crew} /></section></> : <section className="c-day is-shut" data-tone="paper">
         <h2 className="h">Who is with whom</h2>
         <p>Names and days are for our guests and our team. Check in with your code and the rota appears.</p>
         <CheckInButton className="btn">Check in</CheckInButton>
       </section>}
       <Foot sign="Ask us|anything" />
     </div>
+  )
+}
+
+/** The core volunteers have no days on the rota: they choose their own work. The President stands with them for the Council. */
+function Core({ shared }: { shared: Shared }) {
+  const [open, setOpen] = useState<Person | null>(null), irc = shared.crew.find((c) => c.role === "president"), all: Person[] = irc ? [...shared.core, irc] : shared.core
+  if (!shared.core.length) return null
+  return (
+    <section className="c-core" data-tone="lav">
+      <h2 className="h">The core volunteers</h2>
+      <p>The people behind the whole fortnight. They choose their own work, so you will not find them on the rota: you will find them wherever something needs doing.{irc && ` ${irc.name} is with them for the International Relations Council.`}</p>
+      <ul className="wall">{all.map((g) => <Peg key={g.id} g={g} open={() => setOpen(g)} />)}</ul>
+      {open && <Held g={open} close={() => setOpen(null)} step={(d) => setOpen(all[(all.indexOf(open) + d + all.length) % all.length])} />}
+    </section>
   )
 }
 

@@ -8,7 +8,7 @@ import { Crew, Person, leave, roomFor, useVault } from "../lib/vault"
 import { Foot } from "../parts/Foot"
 import { Pass, Shut } from "../parts/Pass"
 import { CheckInButton, Link } from "../parts/Shell"
-import { Gift } from "../parts/NameKolam"
+import { Gift, NameKolam } from "../parts/NameKolam"
 import { Study } from "../parts/Study"
 import { Programme } from "./Programme"
 
@@ -23,23 +23,23 @@ export function Guests() {
     <div className="guests" data-tone="ink">
       <section className="g-head">
         <h1>{me ? (me.kind === "guest" ? "This one is yours" : "Your tag") : "Thirty-five passes"}</h1>
-        <p>{me ? (me.kind === "guest" ? "It lives here, on your phone. Open it, pull it, turn it over for your room and your timetable." : "It lives here, on your phone. Open it, and turn it over for your days. The rest of the team is below.") : "One for each guest, in six designs, and every one of them is locked. Yours opens with the code on your card."}</p>
+        <p>{me ? (me.kind === "guest" ? "It lives here, on your phone. Open it, pull it, turn it over for your room and your timetable." : me.club === "core" ? "It lives here, on your phone. You choose your own work, so there is no rota on it. The rest of the team is below." : "It lives here, on your phone. Open it, and turn it over for your days. The rest of the team is below.") : "One for each guest, in six designs, and every one of them is locked. Yours opens with the code on your card."}</p>
         {status === "shut" && <CheckInButton className="btn btn-y">Enter my code</CheckInButton>}
       </section>
       {me ? <div className="g-mine"><ul className="wall"><Peg g={me} open={() => setOpen(me)} /></ul>
         <div className="g-next">
           <Link to="people">Meet the others<span>Who they are, and something to play with</span></Link>
-          <Link to="volunteers">Meet the team<span>All thirty-four volunteers and their tags</span></Link>
+          <Link to="volunteers">Meet the team<span>All the volunteers, and their tags</span></Link>
           {room && <Link to="hostel">Find your room<span>{room.no}{room.floor && ", " + room.floor}. Only you can see this</span></Link>}
           <Link to="map">{me.kind === "guest" ? "Find your class" : "Find your way"}<span>Where to be each day, and how to walk there</span></Link>
           <button type="button" className="quiet" onClick={() => leave()}>Not {me.call}? Check out of this phone</button>
         </div></div>
         : <ul className="wall">{status !== "waiting" && shut.map((x) => <li key={x.k}><CheckInButton className="peg"><Shut t={x.t} /></CheckInButton></li>)}</ul>}
-      {me?.kind === "guest" && me.file && <Gift me={me} />}
+      {me?.kind === "guest" && <Gift me={me} />}
       {me?.kind === "guest" && me.desk && shared && <Study me={me} shared={shared} />}
       {me?.kind === "crew" && shared && <section className="g-team"><h2 className="h">Everyone on the team</h2><CrewWall crew={shared.crew} /></section>}
       <Foot sign="Glad you|are here" />
-      {open && <Lanyard g={open} close={() => setOpen(null)} />}
+      {open && <Held g={open} close={() => setOpen(null)} />}
     </div>
   )
 }
@@ -51,7 +51,7 @@ export function CrewWall({ crew }: { crew: Crew[] }) {
   return <>
     {clubs.length > 1 && <div className="g-tracks" role="group" aria-label="Show">{clubs.map((c) => { const id = c || "-", n = CLUBS[c] || "Other volunteers"; return <button key={id} type="button" aria-pressed={club === id} onClick={() => setClub(club === id ? "" : id)}><span className="sw" data-on={club === id ? "1" : "0"}><i /></span>{n}, {crew.filter((x) => x.club === c).length}</button> })}</div>}
     <ul className="wall">{list.map((g) => <Peg key={g.id} g={g} open={() => setOpen(g)} />)}</ul>
-    {open && <Lanyard g={open} close={() => setOpen(null)} step={step} />}
+    {open && <Held g={open} close={() => setOpen(null)} step={step} />}
   </>
 }
 
@@ -64,7 +64,7 @@ function Desk({ all }: { all: Person[] }) {
     <div className="guests" data-tone="ink">
       <section className="g-head">
         <h1>The desk</h1>
-        <p>Thirty-five passes and thirty-four tags, with every guest’s room. Only this device can see them all. The list of rooms is on the <Link to="hostel">hostel page</Link>.</p>
+        <p>Thirty-five passes and {all.length - 35} tags, with every guest’s room. Only this device can see them all. The list of rooms is on the <Link to="hostel">hostel page</Link>.</p>
         <button type="button" className="quiet" onClick={() => leave()}>Check out of this device</button>
         <div className="g-tools">
           <label className="search"><span className="vh">Search by name, room, university, club or country</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, room, university or country" autoComplete="off" /></label>
@@ -74,7 +74,7 @@ function Desk({ all }: { all: Person[] }) {
       {list.length ? <ul className="wall">{list.map((g) => <Peg key={g.id} g={g} open={() => setOpen(g)} />)}</ul>
         : <p className="none">Nobody by that name on this list. Try a shorter spelling, or a country: {[...new Set(Object.values(UNIS).map((u) => u.country))].join(", ")}.</p>}
       <Foot sign="Glad they|are here" />
-      {open && <Lanyard g={open} close={() => setOpen(null)} step={step} />}
+      {open && <Held g={open} close={() => setOpen(null)} step={step} />}
     </div>
   )
 }
@@ -90,8 +90,8 @@ export function Peg({ g, open }: { g: Person; open: () => void }) {
   return <li><button ref={ref} type="button" className="peg" onPointerMove={tilt} onPointerLeave={flat} onClick={open} aria-label={`${g.name}. Open the ${g.kind === "crew" ? "tag" : "pass"}`}><Pass g={g} /></button></li>
 }
 
-/** The pass on its lanyard: a damped pendulum you can pull, and a card you can turn. */
-export function Lanyard({ g, close, step }: { g: Person; close: () => void; step?: (d: number) => void }) {
+/** The pass in your hand: a card you can pull, let go of, and turn. */
+export function Held({ g, close, step }: { g: Person; close: () => void; step?: (d: number) => void }) {
   const { me, desk } = useVault(), mine = desk || me?.id === g.id
   const rig = useRef<HTMLDivElement>(null), front = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null)
   const [back, setBack] = useState(false), [busy, setBusy] = useState(""), [bare, setBare] = useState(false)
@@ -141,7 +141,6 @@ export function Lanyard({ g, close, step }: { g: Person; close: () => void; step
     <div ref={box} className="hang" role="dialog" aria-modal="true" aria-label={"Pass for " + g.name} tabIndex={-1}>
       <div className="hang-bg" onClick={close} />
       <div ref={rig} className="rig">
-        <div className="strap" aria-hidden="true"><i /><i /></div><div className="clip" aria-hidden="true" />
         <div className="turn-wrap"><div className={cx("turn", back && "is-back")} onPointerDown={grab} onClick={() => { if (sim.current.moved < 12) turn() }}>
           <div ref={front} className="side" aria-hidden={back}><Pass g={g} bare={bare} /></div>
           <div className="side side-b" aria-hidden={!back}>
@@ -172,6 +171,15 @@ function Live({ g }: { g: Person }) {
 
 function Back({ g }: { g: Person }) {
   const v = useVault(), { shared } = v, room = roomFor(v, g.id)
+  if (g.kind === "crew" && g.club === "core") return (
+    <div className="pass pass-back">
+      <p className="b-hello">{g.call}</p>
+      <p className="b-tamil">Core volunteer</p>
+      <div className="b-core"><NameKolam name={g.name} seconds={0} label={false} /></div>
+      <p className="b-t">No rota, by choice. The core volunteers decide among themselves what needs doing, and then it is done.</p>
+      <p className="b-lost">Questions: {OFFICE}</p>
+    </div>
+  )
   if (g.kind === "crew") return (
     <div className="pass pass-back">
       <p className="b-hello">{g.call}’s days</p>

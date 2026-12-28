@@ -6,7 +6,7 @@ import { cx } from "../lib/util"
 import { Person, leave, useVault } from "../lib/vault"
 import { Foot } from "../parts/Foot"
 import { Pixels, useNav } from "../parts/Shell"
-import { Guests, Lanyard, Peg } from "./Guests"
+import { Guests, Held, Peg } from "./Guests"
 
 const DAYS = Array.from({ length: 15 }, (_, i) => new Date(Date.UTC(2026, 11, 28 + i)).toISOString().slice(0, 10))
 
@@ -62,7 +62,7 @@ export function Programme() {
         <button type="button" className="quiet" onClick={() => leave()}>Check out of this device</button>
       </section>
       <Foot sign="Thank you for|teaching" />
-      {open && <Lanyard g={open} close={() => setOpen(null)} step={mine.length > 1 ? step : undefined} />}
+      {open && <Held g={open} close={() => setOpen(null)} step={mine.length > 1 ? step : undefined} />}
     </div>
   )
 }
