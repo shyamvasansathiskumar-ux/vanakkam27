@@ -14,7 +14,7 @@ export const TRACKS: Track[] = [
 export const track = (id: TrackId) => TRACKS.find((t) => t.id === id)!
 
 export type Venue = { room: string; at?: string }
-export type Day = { date: string; title: string; line: string }
+export type Day = { date: string; title: string; line: string; agenda?: [string, string][] }
 export const MEALS = [
   { id: "breakfast", name: "Breakfast", from: 480, to: 540, says: "8 to 9 am" },
   { id: "lunch", name: "Lunch", from: 750, to: 780, says: "12:30 to 1 pm" },
