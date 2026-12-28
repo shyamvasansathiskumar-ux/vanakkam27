@@ -21,11 +21,14 @@ const everyone = [
   ...(people.core || []).map((c) => ({ kind: "crew", club: "core", dept: "", y: 0, d: [], ...c, photo: photo(c.id) })), // they choose their own work, so they have no days
 ]
 if (new Set(everyone.map((x) => x.id)).size !== everyone.length) throw new Error("Two people share an id")
-if (again && ![...everyone, ...(people.leads || [])].some((x) => x.id === again)) throw new Error("Nobody has the id " + again)
-codes.lead ||= {}
+if (again && ![...everyone, ...(people.leads || []), ...(people.staff || [])].some((x) => x.id === again)) throw new Error("Nobody has the id " + again)
+codes.lead ||= {}; codes.staff ||= {}; codes.show ||= make(10) // show: the key inside the link to the introductions
+const staff = people.staff || [] // professors, the International Relations Office and the Principal: each is greeted by name, and that name is only in their own lock
 const leads = people.leads || [] // the people who run the six programmes: a code each, and no name anywhere on the site
 for (const x of everyone) if (!codes.who[x.id] || x.id === again) codes.who[x.id] = make(10)
 for (const x of leads) if (!codes.lead[x.id] || x.id === again) codes.lead[x.id] = make(10)
+
+for (const x of staff) if (!codes.staff[x.id] || x.id === again) codes.staff[x.id] = make(10)
 
 const salt = Buffer.from(codes.salt, "base64")
 const derive = async (code) => new Uint8Array(await C.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-512", salt, iterations: ROUNDS }, await C.subtle.importKey("raw", enc.encode(code.replace(/-/g, "")), "PBKDF2", false, ["deriveBits"]), 512))
@@ -41,6 +44,7 @@ const put = async (code, data) => { const b = await derive(code); locks[b64(b.sl
 const roomOf = (g) => g.room && { ...g.room, mates: people.guests.filter((x) => x.id !== g.id && x.room?.no === g.room.no && x.room.at && x.room.at === g.room.at).map((x) => x.name) }
 for (const x of everyone) await put(codes.who[x.id], { id: x.id, room: roomOf(x) })
 for (const x of leads) await put(codes.lead[x.id], { id: "lead", lead: x.t })
+for (const x of staff) { const greet = { name: x.name, dept: x.dept, role: x.role }; await put(codes.staff[x.id], x.t ? { id: "lead", lead: x.t, greet } : { id: "desk", key: b64(key), greet }) }
 await put(codes.desk, { id: "desk", key: b64(key) })
 const rooms = await lock(key, { rooms: Object.fromEntries(people.guests.map((g) => [g.id, roomOf(g)])) })
 // what everybody who has checked in can see: the people, the rota, the plan, the contacts. Photographs follow in one run.
