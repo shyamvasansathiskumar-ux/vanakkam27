@@ -232,6 +232,16 @@ function Core({ c }: { c: Crew }) {
   </div>
 }
 
+/** The other side: the same rings, and at the centre a way into the website for whoever is asking. */
+export function CoreBack({ c }: { c: Crew }) {
+  const n = Math.max(0, useVault().shared?.core.findIndex((x) => x.id === c.id) ?? 0), k = CORES[n % 3]
+  return <div className="pass pass-core"><div className="co co-back" style={{ "--cb": k.bg, "--cf": k.fg, "--ch": k.hi } as CSSProperties}>
+    <div className="co-art"><CoreDisc name={c.name} call={c.call} tone={n} from={22} to={64} qr="https://shyamvasansathiskumar-ux.github.io/vanakkam27/" /></div>
+    <p className="co-top"><b>Please ask {c.call.length > 11 ? "me" : c.call}</b><span>’27</span></p>
+    <div className="co-foot"><ul><li>Venues and timings</li><li>Guests and volunteers</li><li>Buses and visits</li><li>Anything urgent</li></ul><p>In an emergency, call 108. If found, please return this tag to the International Relations Office, Rajalakshmi Engineering College, Thandalam, Chennai 602105.</p></div>
+  </div></div>
+}
+
 /** `bare` leaves the room out: for the picture people save and send around. */
 export function Pass({ g, bare, formal }: { g: Person; bare?: boolean; formal?: boolean }) {
   const v = useVault(), room = bare ? null : roomFor(v, g.id)
