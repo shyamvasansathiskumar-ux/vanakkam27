@@ -1,21 +1,23 @@
 import { toBlob } from "html-to-image"
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { CLUBS, DEPT, DESKS, DUTY, UNIS, uniOf } from "../data/places"
-import { OFFICE, TRACKS, TrackId, chennai, dm, track } from "../data/programme"
+import { OFFICE, TRACKS, TrackId, chennai, dm, dow, longDate, track } from "../data/programme"
 import { find } from "../lib/store"
 import { cx, still } from "../lib/util"
 import { Crew, Person, leave, roomFor, useVault } from "../lib/vault"
 import { Foot } from "../parts/Foot"
 import { Pass, Shut } from "../parts/Pass"
 import { CheckInButton, Link } from "../parts/Shell"
-import { Gift, NameKolam } from "../parts/NameKolam"
+import { CoreDisc } from "../parts/CoreDisc"
+import { Gift } from "../parts/NameKolam"
 import { Study } from "../parts/Study"
 import { Programme } from "./Programme"
 
 const plain = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/ł/g, "l")
 
 export function Guests() {
-  const { status, me, desk, lead, room, shared } = useVault(), [open, setOpen] = useState<Person | null>(null)
+  const { status, me, desk, lead, greet, room, shared } = useVault(), [open, setOpen] = useState<Person | null>(null)
+  if (desk && shared && greet) return <Office />
   if (desk && shared) return <Desk all={shared.people} />
   if (lead) return <Programme />
   const shut = TRACKS.flatMap((t) => Array.from({ length: t.n }, (_, i) => ({ t: t.id, k: t.id + i, o: (i + 0.5) / t.n }))).sort((a, b) => a.o - b.o)
@@ -55,16 +57,44 @@ export function CrewWall({ crew }: { crew: Crew[] }) {
   </>
 }
 
+/** For the Principal and the International Relations Office: the day at a glance, the six programmes, and then everybody. */
+function Office() {
+  const { greet, shared } = useVault(), [t, setT] = useState<TrackId | "">(""), S = shared!, DAYS = S.days.map((d) => d.date)
+  const [day, setDay] = useState(() => { const d = chennai().date; return d < DAYS[0] ? DAYS[1] : d > DAYS[DAYS.length - 1] ? DAYS[DAYS.length - 1] : d })
+  const pick = (x: TrackId | "") => { setT(x); scrollTo(0, 0) }
+  if (t) return <Programme key={t} of={t} back={() => pick("")} />
+  const plan = S.days.find((d) => d.date === day)!, v = S.venues[day], i = DUTY.indexOf(day), team = (k: string) => (i < 0 ? [] : S.crew.filter((c) => c.d[i] === k)), late = ["RG", "RC", "S"].map((k) => [k === "S" ? "Standby" : DESKS[k], team(k)] as const).filter(([, p]) => p.length)
+  const facts: [number, string][] = [[S.guests.length, "guests"], [new Set(S.guests.map((g) => uniOf(g)?.country)).size, "countries"], [new Set(S.guests.map((g) => g.uni)).size, "universities"], [S.crew.length, "volunteers on the rota"], [S.core.length, "core volunteers"]]
+  return <>
+    <div className="prog office" data-tone="paper">
+      <section className="p-head"><div>
+        <p className="p-hi"><b>Welcome, {greet!.name}</b>{greet!.dept}</p>
+        <h1>The programme at a glance</h1>
+        <p>{greet!.role === "principal" ? "The International Relations Office and the International Relations Council thank you for your guidance and support. Everything about the programme is available to you here." : "Everything about the programme is available to you here: the day, the six programmes, the guests, the volunteers and the hostel allocation."}</p>
+      </div></section>
+      <section className="p-list"><ul className="o-facts">{facts.map(([n, w]) => <li key={w}><b>{n}</b>{w}</li>)}</ul></section>
+      <section className="p-day">
+        <h2 className="vh">Day by day</h2>
+        <div className="dates" role="group" aria-label="Choose a day">{DAYS.map((d) => <button key={d} type="button" aria-pressed={d === day} data-today={d === chennai().date ? "" : undefined} onClick={() => setDay(d)}><b>{+d.slice(8)}</b>{dow(d)}</button>)}</div>
+        <div className="o-day" aria-live="polite"><p>{longDate(day)}</p><h2 className="h">{plan.title}</h2><p>{plan.line}</p>{plan.agenda && <ol className="agenda">{plan.agenda.map(([t, w]) => <li key={t}><b>{t}</b><span>{w}</span></li>)}</ol>}</div>
+        <div className="p-scroll"><table className="o-tab"><thead><tr><th>Programme</th><th>Guests</th><th>Venue</th><th>Volunteers</th></tr></thead><tbody>{TRACKS.map((x) => <tr key={x.id}><th scope="row"><button type="button" onClick={() => pick(x.id)}>{x.name}</button></th><td>{S.guests.filter((g) => g.t === x.id).length}</td><td>{v ? [...(v.all || []), ...(v[x.id] || [])].map((r) => r.room).join("; ") || "To be announced" : plan.title}</td><td>{team(x.rota).map((c) => c.name).join(", ") || (day === "2027-01-03" ? "Separate list" : "None")}</td></tr>)}</tbody></table></div>
+        <p className="o-more">Select a programme to see its guests, venues and volunteers in full.{late.length > 0 && " " + late.map(([n, p]) => `${n}: ${p.map((c) => c.name).join(", ")}.`).join(" ")}</p>
+      </section>
+    </div>
+    <Desk all={S.people} />
+  </>
+}
+
 /** The office's view: every pass and every tag, with a search. */
 function Desk({ all }: { all: Person[] }) {
-  const { rooms } = useVault(), [q, setQ] = useState(""), [t, setT] = useState<TrackId | "crew" | "">(""), [open, setOpen] = useState<Person | null>(null)
+  const { rooms, greet } = useVault(), [q, setQ] = useState(""), [t, setT] = useState<TrackId | "crew" | "">(""), [open, setOpen] = useState<Person | null>(null)
   const list = useMemo(() => all.filter((g) => (!t || (g.kind === "crew" ? t === "crew" : t === g.t)) && (!q.trim() || plain((g.kind === "crew" ? [g.name, CLUBS[g.club], DEPT[g.dept]] : [g.name, uniOf(g)?.name, uniOf(g)?.city, uniOf(g)?.country, track(g.t).name, rooms?.[g.id]?.no, rooms?.[g.id]?.floor]).join(" ")).includes(plain(q.trim())))), [all, rooms, q, t])
   const step = (d: number) => open && setOpen(list[(list.indexOf(open) + d + list.length) % list.length] || open)
   return (
     <div className="guests" data-tone="ink">
       <section className="g-head">
-        <h1>The desk</h1>
-        <p>Thirty-five passes and {all.length - 35} tags, with every guest’s room. Only this device can see them all. The list of rooms is on the <Link to="hostel">hostel page</Link>.</p>
+        {greet ? <h2 className="o-h">Guests and volunteers</h2> : <h1>The desk</h1>}
+        <p>Thirty-five passes and {all.length - 35} tags, with every guest’s room. {greet ? "Select any of them to see the details." : "Only this device can see them all."} The list of rooms is on the <Link to="hostel">hostel page</Link>.</p>
         <button type="button" className="quiet" onClick={() => leave()}>Check out of this device</button>
         <div className="g-tools">
           <label className="search"><span className="vh">Search by name, room, university, club or country</span><input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Name, room, university or country" autoComplete="off" /></label>
@@ -175,8 +205,8 @@ function Back({ g }: { g: Person }) {
     <div className="pass pass-back">
       <p className="b-hello">{g.call}</p>
       <p className="b-tamil">Core volunteer</p>
-      <div className="b-core"><NameKolam name={g.name} seconds={0} label={false} /></div>
-      <p className="b-t">No rota, by choice. The core volunteers decide among themselves what needs doing, and then it is done.</p>
+      <div className="b-core"><CoreDisc name={g.name} call={g.call} /></div>
+      <p className="b-t">One ring for each letter of the name. The core volunteers plan their own work and support every part of the programme.</p>
       <p className="b-lost">Questions: {OFFICE}</p>
     </div>
   )

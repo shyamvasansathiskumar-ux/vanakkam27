@@ -195,7 +195,7 @@ export function Hostel() {
       <section className="temple">
         <h2 className="h">Three visits with a dress code</h2>
         <ul>
-          {(shared?.temples || [["", "Kamakshi Amman Temple"], ["", "Santhome Church"], ["", "Kapaleeshwarar Temple"]]).map(([d, n]) => <li key={n}>{d && <b>{d}</b>}<h3>{n}</h3></li>)}
+          {(shared?.temples || [["", "St Thomas Mount"], ["", "Kamakshi Amman Temple"], ["", "Santhome Church"], ["", "Kapaleeshwarar Temple"]]).map(([d, n]) => <li key={n}>{d && <b>{d}</b>}<h3>{n}</h3></li>)}
         </ul>
         <p>Cover your shoulders and knees. At the temples, shoes come off before you go in and the camera stays in your bag unless someone tells you otherwise. The innermost shrine is often for Hindus only. The courtyards, the pillars and the evening lamps are for everybody.</p>
       </section>
