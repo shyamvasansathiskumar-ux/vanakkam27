@@ -42,13 +42,15 @@ const common = C.getRandomValues(new Uint8Array(32)), key = C.getRandomValues(ne
 const put = async (code, data) => { const b = await derive(code); locks[b64(b.slice(32, 48))] = await lock(b.slice(0, 32), { ...data, common: b64(common) }) }
 // a hostel room is written in its owner's own lock, and once more in a list only the desk can open. It is not in what people share.
 const roomOf = (g) => g.room && { ...g.room, mates: people.guests.filter((x) => x.id !== g.id && x.room?.no === g.room.no && x.room.at && x.room.at === g.room.at).map((x) => x.name) }
-for (const x of everyone) await put(codes.who[x.id], { id: x.id, room: roomOf(x) })
+// a guest can call their own volunteers: those numbers are in that guest's lock and nowhere else
+const phonesOf = (g) => g.hosts && Object.fromEntries(g.hosts.map((id) => [id, people.crew.find((c) => c.id === id)?.phone || ""]).filter(([, n]) => n))
+for (const x of everyone) await put(codes.who[x.id], { id: x.id, room: roomOf(x), phones: phonesOf(x) })
 for (const x of leads) await put(codes.lead[x.id], { id: "lead", lead: x.t })
 for (const x of staff) { const greet = { name: x.name, dept: x.dept, role: x.role }; await put(codes.staff[x.id], x.t ? { id: "lead", lead: x.t, greet } : { id: "desk", key: b64(key), greet }) }
 await put(codes.desk, { id: "desk", key: b64(key) })
 const rooms = await lock(key, { rooms: Object.fromEntries(people.guests.map((g) => [g.id, roomOf(g)])) })
 // what everybody who has checked in can see: the people, the rota, the plan, the contacts. Photographs follow in one run.
-const shared = await lock(common, { ...people.shared, people: everyone.map(({ photo, room, file, ...x }) => ({ ...x, size: photo.length })), photo: Buffer.concat(everyone.map((x) => x.photo)) })
+const shared = await lock(common, { ...people.shared, people: everyone.map(({ photo, room, file, phone, ...x }) => ({ ...x, size: photo.length })), photo: Buffer.concat(everyone.map((x) => x.photo)) })
 fs.writeFileSync(codeFile, JSON.stringify(codes, null, 1))
 fs.writeFileSync("src/data/vault.json", JSON.stringify({ salt: codes.salt, rounds: ROUNDS, shared, rooms, locks: Object.fromEntries(Object.entries(locks).sort(([a], [b]) => (a < b ? -1 : 1))) }))
 console.log(everyone.length, "locked,", leads.length, "programme codes,", everyone.filter((x) => x.photo.length).length, "with a photo,", Math.round(fs.statSync("src/data/vault.json").size / 1024), "KB")

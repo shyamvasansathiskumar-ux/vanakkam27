@@ -12,6 +12,7 @@ for (const c of P.core || []) words.add(c.name)
 for (const g of P.guests) if (g.file) { words.add(g.file.welcome); words.add(g.file.day) }
 for (const g of P.guests) if (g.says) for (const v of [g.says.study, g.says.off, g.says.came, g.says.reply]) if (v) words.add(v)
 for (const [, who, no] of P.shared.contacts) { words.add(who); words.add(no); words.add(no.replace(/ /g, "")); words.add(no.replace(/ /g, "").slice(3)) }
+for (const c of P.crew) if (c.phone) { words.add(c.phone); words.add(c.phone.replace(/ /g, "")); words.add(c.phone.replace(/ /g, "").slice(3)); words.add(c.phone.slice(4)) }
 words.add(P.shared.hostel.wifiPassword)
 for (const f of fs.readdirSync(path.join(dir, "photos"))) { const b = fs.readFileSync(path.join(dir, "photos", f)).toString("base64"); words.add(b.slice(3000, 3060)) }
 let bad = 0, n = 0
