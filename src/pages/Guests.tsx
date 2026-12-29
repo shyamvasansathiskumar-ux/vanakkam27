@@ -4,7 +4,7 @@ import { CLUBS, DEPT, DESKS, DUTY, UNIS, uniOf } from "../data/places"
 import { OFFICE, TRACKS, TrackId, chennai, dm, dow, longDate, track } from "../data/programme"
 import { find } from "../lib/store"
 import { cx, still } from "../lib/util"
-import { Crew, Person, leave, roomFor, useVault } from "../lib/vault"
+import { Crew, Person, Shared, leave, roomFor, useVault } from "../lib/vault"
 import { Foot } from "../parts/Foot"
 import { CoreBack, Pass, Shut } from "../parts/Pass"
 import { CheckInButton, Link } from "../parts/Shell"
@@ -36,12 +36,29 @@ export function Guests() {
           <button type="button" className="quiet" onClick={() => leave()}>Not {me.call}? Check out of this phone</button>
         </div></div>
         : <ul className="wall">{status !== "waiting" && shut.map((x) => <li key={x.k}><CheckInButton className="peg"><Shut t={x.t} /></CheckInButton></li>)}</ul>}
+      {me && shared && <Pairs me={me} shared={shared} />}
       {me?.kind === "guest" && <Gift me={me} />}
       {me?.kind === "guest" && me.desk && shared && <Study me={me} shared={shared} />}
       {me?.kind === "crew" && shared && <section className="g-team"><h2 className="h">Everyone on the team</h2><CrewWall crew={shared.crew} /></section>}
       <Foot sign="Glad you|are here" />
       {open && <Held g={open} close={() => setOpen(null)} />}
     </div>
+  )
+}
+
+/** Who looks after whom: a guest sees their own volunteers, a volunteer sees their own guests. The first name is the first person to ask. */
+function Pairs({ me, shared }: { me: Person; shared: Shared }) {
+  const [open, setOpen] = useState<Person | null>(null)
+  const list: Person[] = me.kind === "guest" ? (me.hosts || []).flatMap((id) => shared.crew.find((c) => c.id === id) || []) : shared.guests.filter((g) => g.hosts?.includes(me.id)).sort((a, b) => a.hosts!.indexOf(me.id) - b.hosts!.indexOf(me.id))
+  if (!list.length) return null
+  const first = list[0].call, rest = list.slice(1).map((c) => c.call).join(" or ")
+  return (
+    <section className="g-pairs">
+      <h2 className="h">{me.kind === "guest" ? "Your volunteers" : list.length > 1 ? "Your guests" : "Your guest"}</h2>
+      <p>{me.kind === "guest" ? `${first} is the first person to ask, for anything at all.${rest && ` If ${first} is off that day, find ${rest}.`} Open a tag and turn it over to see their days.` : "Say hello to each of them today, and look out for them at every stop."}</p>
+      <ul className="wall">{list.map((g) => <Peg key={g.id} g={g} open={() => setOpen(g)} />)}</ul>
+      {open && <Held g={open} close={() => setOpen(null)} step={list.length > 1 ? (d) => setOpen(list[(list.indexOf(open) + d + list.length) % list.length]) : undefined} />}
+    </section>
   )
 }
 
