@@ -48,7 +48,7 @@ export function Guests() {
 
 /** Who looks after whom: a guest sees their own volunteers, a volunteer sees their own guests. The first name is the first person to ask. */
 function Pairs({ me, shared }: { me: Person; shared: Shared }) {
-  const [open, setOpen] = useState<Person | null>(null)
+  const [open, setOpen] = useState<Person | null>(null), { phones } = useVault()
   const list: Person[] = me.kind === "guest" ? (me.hosts || []).flatMap((id) => shared.crew.find((c) => c.id === id) || []) : shared.guests.filter((g) => g.hosts?.includes(me.id)).sort((a, b) => a.hosts!.indexOf(me.id) - b.hosts!.indexOf(me.id))
   if (!list.length) return null
   const first = list[0].call, rest = list.slice(1).map((c) => c.call).join(" or ")
@@ -56,6 +56,7 @@ function Pairs({ me, shared }: { me: Person; shared: Shared }) {
     <section className="g-pairs">
       <h2 className="h">{me.kind === "guest" ? "Your volunteers" : list.length > 1 ? "Your guests" : "Your guest"}</h2>
       <p>{me.kind === "guest" ? `${first} is the first person to ask, for anything at all.${rest && ` If ${first} is off that day, find ${rest}.`} Open a tag and turn it over to see their days.` : "Say hello to each of them today, and look out for them at every stop."}</p>
+      {me.kind === "guest" && <ul className="g-call">{list.map((c) => <li key={c.id}><b>{c.call}</b>{phones[c.id] ? <a href={"tel:" + phones[c.id].replace(/ /g, "")} aria-label={`Call ${c.call}`}>{phones[c.id]}</a> : <span>Find them by their tag</span>}</li>)}</ul>}
       <ul className="wall">{list.map((g) => <Peg key={g.id} g={g} open={() => setOpen(g)} />)}</ul>
       {open && <Held g={open} close={() => setOpen(null)} step={list.length > 1 ? (d) => setOpen(list[(list.indexOf(open) + d + list.length) % list.length]) : undefined} />}
     </section>
@@ -138,7 +139,7 @@ export function Peg({ g, open }: { g: Person; open: () => void }) {
 
 /** The pass in your hand: a card you can pull, let go of, and turn. */
 export function Held({ g, close, step }: { g: Person; close: () => void; step?: (d: number) => void }) {
-  const { me, desk } = useVault(), mine = desk || me?.id === g.id
+  const { me, desk, phones } = useVault(), mine = desk || me?.id === g.id
   const rig = useRef<HTMLDivElement>(null), front = useRef<HTMLDivElement>(null), box = useRef<HTMLDivElement>(null)
   const [back, setBack] = useState(false), [busy, setBusy] = useState(""), [bare, setBare] = useState(false)
   const sim = useRef({ a: 0, v: 0, y: 0, vy: 0, grab: null as null | { x: number; y: number; a: number }, moved: 0 })
@@ -198,6 +199,7 @@ export function Held({ g, close, step }: { g: Person; close: () => void; step?: 
         {busy && <p role="status">{busy}</p>}
         {mine ? <Live g={g} /> : <p className="live">{g.kind === "crew" ? "Volunteer" : "Guest"}</p>}
         {step && <button type="button" className="pill" onClick={() => step(-1)}>Previous</button>}
+        {phones[g.id] && <a className="pill" href={"tel:" + phones[g.id].replace(/ /g, "")}>Call {g.call}</a>}
         <button type="button" className="pill is-main" onClick={turn}>Turn over</button>
         {mine && <button type="button" className="pill" onClick={save}>Save a picture</button>}
         {step && <button type="button" className="pill" onClick={() => step(1)}>Next</button>}
