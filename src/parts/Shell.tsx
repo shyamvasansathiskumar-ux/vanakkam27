@@ -98,7 +98,7 @@ export function Shell({ render }: { render: (p: PageId, ready: boolean) => React
   const [card, setCard] = useState(false)
   const [tone, setTone] = useState("yellow")
   const [hide, setHide] = useState(false)
-  const [ask, setAsk] = useState<{ code: string; k: number } | null>(first === null ? null : { code: first, k: 0 }), { status, me, lead, greet } = useVault(), pages = usePages()
+  const [ask, setAsk] = useState<{ code: string; k: number } | null>(first === null ? null : { code: first, k: 0 }), { status, me, lead, greet, shared, phones } = useVault(), pages = usePages()
   const flood = useRef<HTMLCanvasElement>(null), floodGl = useRef<Gl | null>(null), busy = useRef(false)
   const finds = useFinds()
 
@@ -168,7 +168,9 @@ export function Shell({ render }: { render: (p: PageId, ready: boolean) => React
           <button type="button" className="pill menu-btn" aria-expanded={menu} onClick={() => setMenu(!menu)}>{menu ? "Close" : "Menu"}</button>
         </div>
       </header>
-      {menu && <nav className="sheet" aria-label="All pages">{pages.map((p) => <Link key={p.id} to={p.id} current={p.id === page}>{p.label}</Link>)}</nav>}
+      {menu && <nav className="sheet" aria-label="All pages">{pages.map((p) => <Link key={p.id} to={p.id} current={p.id === page}>{p.label}</Link>)}
+        {me?.kind === "guest" && shared && <ul className="sheet-call" aria-label="Your volunteers">{(me.hosts || []).flatMap((id) => shared.crew.find((c) => c.id === id) || []).map((c) => <li key={c.id}>{phones[c.id] ? <a href={"tel:" + phones[c.id].replace(/ /g, "")}>Call {c.call}</a> : <Link to="guests">{c.call}</Link>}</li>)}</ul>}
+      </nav>}
       <main id="main" tabIndex={-1} key={page}>{render(page, ready)}</main>
       <canvas ref={flood} className="flood" aria-hidden="true" />
       <Loader done={() => setReady(true)} />
