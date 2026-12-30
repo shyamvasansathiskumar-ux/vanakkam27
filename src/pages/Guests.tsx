@@ -80,7 +80,7 @@ function Office() {
   const [day, setDay] = useState(() => { const d = chennai().date; return d < DAYS[0] ? DAYS[1] : d > DAYS[DAYS.length - 1] ? DAYS[DAYS.length - 1] : d })
   const pick = (x: TrackId | "") => { setT(x); scrollTo(0, 0) }
   if (t) return <Programme key={t} of={t} back={() => pick("")} />
-  const plan = S.days.find((d) => d.date === day)!, v = S.venues[day], i = DUTY.indexOf(day), team = (k: string) => (i < 0 ? [] : S.crew.filter((c) => c.d[i] === k)), late = ["RG", "RC", "S"].map((k) => [k === "S" ? "Standby" : DESKS[k], team(k)] as const).filter(([, p]) => p.length)
+  const plan = S.days.find((d) => d.date === day)!, v = S.venues[day], i = DUTY.indexOf(day), team = (k: string) => (i < 0 ? [] : S.crew.filter((c) => c.d[i] === k)), late = ["RG", "RC", "BM", "TR", "S"].map((k) => [k === "S" ? "Standby" : DESKS[k], team(k)] as const).filter(([, p]) => p.length)
   const facts: [number, string][] = [[S.guests.length, "guests"], [new Set(S.guests.map((g) => uniOf(g)?.country)).size, "countries"], [new Set(S.guests.map((g) => g.uni)).size, "universities"], [S.crew.length, "volunteers on the rota"], [S.core.length, "core volunteers"]]
   return <>
     <div className="prog office" data-tone="paper">
@@ -222,7 +222,7 @@ function Back({ g }: { g: Person }) {
   if (g.kind === "crew" && g.club === "core") return <CoreBack c={g} />
   if (g.kind === "crew") return (
     <div className="pass pass-back">
-      <p className="b-hello">{g.call}’s days</p>
+      <p className="b-hello">{g.call}’s days</p>{g.head && <p className="b-t">{g.head}</p>}
       <table><caption className="vh">Which group you are with</caption><tbody>{DUTY.map((d, i) => <tr key={d} className={cx(!g.d[i] && "is-off")}><th scope="row">{dm(d)}</th><td>{!g.d[i] ? "Off" : g.d[i] === "S" ? "Standby" : DESKS[g.d[i]] || TRACKS.find((t) => t.rota === g.d[i])?.name}</td></tr>)}</tbody></table>
       <p className="b-lost">Questions: {OFFICE}</p>
     </div>

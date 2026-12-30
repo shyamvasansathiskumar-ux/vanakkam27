@@ -15,7 +15,7 @@ export function Volunteers() {
     <div className="crew">
       <section className="c-hero" data-tone="cobalt">
         <Board word="CREW" count={setFlips} />
-        <div className="c-copy" data-quiet><h1>Thirty-five students, and always one of them with you.</h1><p>{flips < 6 ? "On the bus, at the temple, in the queue for lunch. The tiles are yours: drag across them." : flips < 90 ? `${flips} tiles turned so far. Keep going.` : `${flips} tiles. That will do. Go and meet them.`}</p></div>
+        <div className="c-copy" data-quiet><h1>Twenty-two students, and always one of them with you.</h1><p>{flips < 6 ? "On the bus, at the temple, in the queue for lunch. The tiles are yours: drag across them." : flips < 90 ? `${flips} tiles turned so far. Keep going.` : `${flips} tiles. That will do. Go and meet them.`}</p></div>
       </section>
       {shared ? <><Rota crew={shared.crew} /><Core shared={shared} /><section className="c-tags" data-tone="ink"><h2 className="h">All the tags</h2><p>Open one, and turn it over to see which days they are with you.</p><CrewWall crew={shared.crew} /></section></> : <section className="c-day is-shut" data-tone="paper">
         <h2 className="h">Who is with whom</h2>
@@ -42,7 +42,7 @@ function Core({ shared }: { shared: Shared }) {
 }
 
 function Rota({ crew }: { crew: Shared["crew"] }) {
-  const CREW = useMemo(() => crew.map((c) => ({ n: c.name, dept: c.dept, y: c.y, d: c.d })), [crew])
+  const CREW = useMemo(() => crew.map((c) => ({ n: c.name, dept: c.dept, y: c.y, d: c.d, head: c.head })), [crew])
   const [i, setI] = useState(() => { const now = chennai().date, k = DUTY.findIndex((d) => d >= now); return now < DUTY[0] ? 1 : k < 0 ? DUTY.length - 1 : k })
   const { me } = useVault(), [who, setWho] = useState(me?.kind === "crew" ? me.name : "")
   const teams = useMemo(() => TRACKS.map((t) => ({ t, p: CREW.filter((c) => c.d[i] === t.rota) })), [i])
@@ -69,7 +69,7 @@ function Rota({ crew }: { crew: Shared["crew"] }) {
           <div key={t.id} className={cx("team", !p.length && "is-off")}><h3>{t.short}<span>{p.length || ""}</span></h3>
             {p.length ? <ul>{p.map((c, k) => <li key={c.n} style={{ animationDelay: k * 40 + "ms" }}><button type="button" onClick={() => jump(c.n)}>{c.n}</button></li>)}</ul> : <p>Looked after by the other teams on this day.</p>}
           </div>))}</div>
-        {desk.length > 0 && Object.entries(DESKS).map(([k, n]) => <p key={k} className="c-spare c-desk"><b>{n}:</b> {CREW.filter((c) => c.d[i] === k).map((c) => c.n).join(" and ")}.</p>)}
+        {desk.length > 0 && Object.entries(DESKS).filter(([k]) => CREW.some((c) => c.d[i] === k)).map(([k, n]) => <p key={k} className="c-spare c-desk"><b>{n}:</b> {CREW.filter((c) => c.d[i] === k).map((c) => c.n).join(" and ")}.</p>)}
         {spare.length > 0 && <p className="c-spare"><b>On standby:</b> {spare.map((c) => c.n).join(", ")}.</p>}
       </section>
       <section className="c-all" data-tone="paper">
@@ -78,7 +78,7 @@ function Rota({ crew }: { crew: Shared["crew"] }) {
         <ul ref={list}>{CREW.map((c, k) => (
           <li key={c.n} id={"v-" + k} className={cx(who === c.n && "is-who")}>
             <button type="button" aria-expanded={who === c.n} onClick={() => setWho(who === c.n ? "" : c.n)}>
-              <span className="c-name"><b>{c.n}</b><span>{DEPT[c.dept] || c.dept}, {YEAR[c.y].toLowerCase()} year</span></span>
+              <span className="c-name"><b>{c.n}</b><span>{c.head ? c.head : `${DEPT[c.dept] || c.dept}, ${YEAR[c.y].toLowerCase()} year`}</span></span>
               <span className="c-sws" role="img" aria-label={c.d.filter((x) => x && x !== "S").length + " days on duty"}>{c.d.map((x, d) => <span key={d} className="sw" data-on={x === "S" ? "s" : x ? "1" : "0"} style={{ "--d": d } as CSSProperties}><i /></span>)}</span>
             </button>
             {who === c.n && <p className="c-more">{c.d.map((x, d) => x && x !== "S" ? <span key={d}>{dm(DUTY[d])} <b>{TRACKS.find((t) => t.rota === x)?.short || DESKS[x]}</b></span> : null)}</p>}
