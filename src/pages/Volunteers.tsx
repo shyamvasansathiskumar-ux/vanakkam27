@@ -5,19 +5,19 @@ import { clamp01, cx, damp, still } from "../lib/util"
 import { Person, Shared, useVault } from "../lib/vault"
 import { Board } from "../parts/Board"
 import { Foot } from "../parts/Foot"
-import { CrewWall, Held, Peg } from "./Guests"
+import { CrewWall, Held, Peg, Yours } from "./Guests"
 import { CheckInButton } from "../parts/Shell"
 import { useScroll } from "./Welcome"
 
 export function Volunteers() {
-  const [flips, setFlips] = useState(0), { shared } = useVault()
+  const [flips, setFlips] = useState(0), { shared, me } = useVault()
   return (
     <div className="crew">
       <section className="c-hero" data-tone="cobalt">
         <Board word="CREW" count={setFlips} />
         <div className="c-copy" data-quiet><h1>Twenty-five students, and always one of them with you.</h1><p>{flips < 6 ? "On the bus, at the temple, in the queue for lunch. The tiles are yours: drag across them." : flips < 90 ? `${flips} tiles turned so far. Keep going.` : `${flips} tiles. That will do. Go and meet them.`}</p></div>
       </section>
-      {shared ? <><Rota crew={shared.crew} /><Core shared={shared} /><section className="c-tags" data-tone="ink"><h2 className="h">All the tags</h2><p>Open one, and turn it over to see which days they are with you.</p><CrewWall crew={shared.crew} /></section></> : <section className="c-day is-shut" data-tone="paper">
+      {shared ? <>{me?.kind === "guest" && <div className="c-yours" data-tone="ink"><Yours me={me} shared={shared} /></div>}<Rota crew={shared.crew} /><Core shared={shared} /><section className="c-tags" data-tone="ink"><h2 className="h">All the tags</h2><p>Open one, and turn it over to see which days they are with you.</p><CrewWall crew={shared.crew} /></section></> : <section className="c-day is-shut" data-tone="paper">
         <h2 className="h">Who is with whom</h2>
         <p>Names and days are for our guests and our team. Check in with your code and the rota appears.</p>
         <CheckInButton className="btn">Check in</CheckInButton>

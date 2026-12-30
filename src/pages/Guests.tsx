@@ -27,6 +27,7 @@ export function Guests() {
         <p>{me ? (me.kind === "guest" ? "It lives here, on your phone. Open it, pull it, turn it over for your room and your timetable." : me.club === "core" ? "It lives here, on your phone. You choose your own work, so there is no rota on it. The rest of the team is below." : "It lives here, on your phone. Open it, and turn it over for your days. The rest of the team is below.") : "One for each guest, in six designs, and every one of them is locked. Yours opens with the code on your card."}</p>
         {status === "shut" && <CheckInButton className="btn btn-y">Enter my code</CheckInButton>}
       </section>
+      {me?.kind === "guest" && shared && <Yours me={me} shared={shared} />}
       {me ? <div className="g-mine"><ul className="wall"><Peg g={me} open={() => setOpen(me)} /></ul>
         <div className="g-next">
           <Link to="people">Meet the others<span>Who they are, and something to play with</span></Link>
@@ -46,17 +47,33 @@ export function Guests() {
   )
 }
 
+/** The first thing a guest sees: their own volunteers, whether each one is here today, and one tap to call. */
+export function Yours({ me, shared }: { me: Extract<Person, { kind: "guest" }>; shared: Shared }) {
+  const { phones } = useVault(), i = DUTY.indexOf(chennai().date), list = (me.hosts || []).flatMap((id) => shared.crew.find((c) => c.id === id) || [])
+  if (!list.length) return null
+  const here = (c: Crew) => i >= 0 && !!c.d[i], ask = list.find((c) => here(c) && c.d[i] !== "S") || list.find(here)
+  const back = (c: Crew) => { const j = c.d.findIndex((x, k) => k > i && !!x); return j < 0 ? "Off today" : `Off today, back on ${dm(DUTY[j])}` }
+  return (
+    <section className="g-yours" aria-labelledby="yours">
+      <h2 id="yours">Your volunteers</h2>
+      <ul>{list.map((c) => <li key={c.id} className={cx(c === ask && "is-ask")}>
+        <p><b>{c.call}</b><span>{i < 0 ? "Here to help you" : c === ask ? "Here today. Ask first" : here(c) ? "Here today" : back(c)}</span></p>
+        {phones[c.id] ? <a className="pill" href={"tel:" + phones[c.id].replace(/ /g, "")} aria-label={`Call ${c.call}, ${phones[c.id]}`}>Call<small>{phones[c.id]}</small></a> : <span className="g-tag">Look for the tag</span>}
+      </li>)}</ul>
+    </section>
+  )
+}
+
 /** Who looks after whom: a guest sees their own volunteers, a volunteer sees their own guests. The first name is the first person to ask. */
 function Pairs({ me, shared }: { me: Person; shared: Shared }) {
-  const [open, setOpen] = useState<Person | null>(null), { phones } = useVault()
+  const [open, setOpen] = useState<Person | null>(null)
   const list: Person[] = me.kind === "guest" ? (me.hosts || []).flatMap((id) => shared.crew.find((c) => c.id === id) || []) : shared.guests.filter((g) => g.hosts?.includes(me.id)).sort((a, b) => a.hosts!.indexOf(me.id) - b.hosts!.indexOf(me.id))
   if (!list.length) return null
   const first = list[0].call, rest = list.slice(1).map((c) => c.call).join(" or ")
   return (
     <section className="g-pairs">
-      <h2 className="h">{me.kind === "guest" ? "Your volunteers" : list.length > 1 ? "Your guests" : "Your guest"}</h2>
+      <h2 className="h">{me.kind === "guest" ? "What they look like" : list.length > 1 ? "Your guests" : "Your guest"}</h2>
       <p>{me.kind === "guest" ? `${first} is the first person to ask, for anything at all.${rest && ` If ${first} is off that day, find ${rest}.`} Open a tag and turn it over to see their days.` : "Say hello to each of them today, and look out for them at every stop."}</p>
-      {me.kind === "guest" && <ul className="g-call">{list.map((c) => <li key={c.id}><b>{c.call}</b>{phones[c.id] ? <a href={"tel:" + phones[c.id].replace(/ /g, "")} aria-label={`Call ${c.call}`}>{phones[c.id]}</a> : <span>Find them by their tag</span>}</li>)}</ul>}
       <ul className="wall">{list.map((g) => <Peg key={g.id} g={g} open={() => setOpen(g)} />)}</ul>
       {open && <Held g={open} close={() => setOpen(null)} step={list.length > 1 ? (d) => setOpen(list[(list.indexOf(open) + d + list.length) % list.length]) : undefined} />}
     </section>
