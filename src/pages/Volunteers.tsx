@@ -15,7 +15,7 @@ export function Volunteers() {
     <div className="crew">
       <section className="c-hero" data-tone="cobalt">
         <Board word="CREW" count={setFlips} />
-        <div className="c-copy" data-quiet><h1>Twenty-two students, and always one of them with you.</h1><p>{flips < 6 ? "On the bus, at the temple, in the queue for lunch. The tiles are yours: drag across them." : flips < 90 ? `${flips} tiles turned so far. Keep going.` : `${flips} tiles. That will do. Go and meet them.`}</p></div>
+        <div className="c-copy" data-quiet><h1>Twenty-five students, and always one of them with you.</h1><p>{flips < 6 ? "On the bus, at the temple, in the queue for lunch. The tiles are yours: drag across them." : flips < 90 ? `${flips} tiles turned so far. Keep going.` : `${flips} tiles. That will do. Go and meet them.`}</p></div>
       </section>
       {shared ? <><Rota crew={shared.crew} /><Core shared={shared} /><section className="c-tags" data-tone="ink"><h2 className="h">All the tags</h2><p>Open one, and turn it over to see which days they are with you.</p><CrewWall crew={shared.crew} /></section></> : <section className="c-day is-shut" data-tone="paper">
         <h2 className="h">Who is with whom</h2>
